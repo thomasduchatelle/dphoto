@@ -26,8 +26,8 @@ export async function setFavoriteThunk<TState extends FavoritableMediasState>(
     {albumId: {owner}, id: mediaId}: FavoritableMedia,
     favorite: boolean,
 ): Promise<void> {
-    const favorited = mediaFavorited<TState>({mediaId});
-    const unfavorited = mediaUnfavorited<TState>({mediaId});
+    const favorited = mediaFavorited<TState>({owner, mediaId});
+    const unfavorited = mediaUnfavorited<TState>({owner, mediaId});
 
     dispatch(favorite ? favorited : unfavorited);
     try {

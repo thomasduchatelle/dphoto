@@ -18,7 +18,7 @@ describe("action:mediaUnfavorited", () => {
                 ],
             }],
         };
-        const action = mediaUnfavorited<CatalogViewerState>({mediaId: someMedia.id});
+        const action = mediaUnfavorited<CatalogViewerState>({owner: someMedia.albumId.owner, mediaId: someMedia.id});
 
         const got = catalogViewerPageSelector(action.reducer(state, action));
 

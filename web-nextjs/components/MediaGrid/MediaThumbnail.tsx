@@ -5,17 +5,16 @@ import PlayCircleOutlineIcon from '@mui/icons-material/PlayCircleOutline';
 import DownloadIcon from '@mui/icons-material/Download';
 import Link from '@/components/Link';
 import {FavoriteStar} from '@/components/FavoriteStar';
-import {AlbumId, Media, MediaType} from '@/domains/catalog/language';
+import {Media, MediaType} from '@/domains/catalog/language';
 import {photoUrl} from '@/domains/catalog/navigation/photo-url';
 import {toLocaleTimeOfDay} from '@/libs/dates';
 
 export interface MediaThumbnailProps {
-    albumId: AlbumId;
     media: Media;
     onSetFavorite: (media: Media, favorite: boolean) => void;
 }
 
-export function MediaThumbnail({albumId, media, onSetFavorite}: MediaThumbnailProps) {
+export function MediaThumbnail({media, onSetFavorite}: MediaThumbnailProps) {
     const downloadUrl = media.contentPath;
     const downloadName = media.contentPath.split('/').pop() || media.id;
     const hasFavorites = media.favorited || media.favoritedBy.length > 0;
@@ -36,7 +35,7 @@ export function MediaThumbnail({albumId, media, onSetFavorite}: MediaThumbnailPr
     return (
         <Box
             component={Link}
-            href={photoUrl(albumId, media.id)}
+            href={photoUrl(media.albumId, media.id)}
             prefetch={false}
             sx={{
                 aspectRatio: '1',
