@@ -1,0 +1,45 @@
+{
+  "priority": 1,
+  "request": {
+    "method": "GET",
+    "urlPath": "/api/v1/medias",
+    "queryParameters": {
+      "tags": {
+        "equalTo": "favorite"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "jsonBody": [
+      {
+        "id": "001",
+        "type": "IMAGE",
+        "filename": "subnautica_1.jpeg",
+        "time": "2022-02-21T12:42:07",
+        "source": "pixel",
+        "albumId": {
+          "owner": "tony@stark.com",
+          "folderName": "/2022-02_Subnautica"
+        },
+        "favorited": true,
+        "favoritedBy": [
+          "hulk@avenger.com"
+        ]
+      },
+      {
+        "id": "007",
+        "type": "IMAGE",
+        "filename": "subnautica_7.jpeg",
+        "time": "2022-02-20T12:42:07",
+        "source": "pixel",
+        "albumId": {
+          "owner": "tony@stark.com",
+          "folderName": "/2022-02_Subnautica"
+        },
+        "favorited": true,
+        "favoritedBy": []
+      }
+    ]
+  }
+}

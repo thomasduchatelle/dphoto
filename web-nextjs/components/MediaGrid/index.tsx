@@ -1,15 +1,14 @@
 import {Box, Typography} from '@mui/material';
-import {AlbumId, Media, MediaWithinADay} from '@/domains/catalog/language';
-import {MediaThumbnail} from './MediaThumbnail';
+import {Media, MediaWithinADay} from '@/domains/catalog/language';
 import {toLocaleDateWithDay} from "@/libs/dates";
+import {MediaThumbnail} from './MediaThumbnail';
 
-export interface AlbumMediaGridProps {
-    albumId: AlbumId;
+export interface MediaGridProps {
     medias: MediaWithinADay[];
     onSetFavorite: (media: Media, favorite: boolean) => void;
 }
 
-export function AlbumMediaGrid({albumId, medias, onSetFavorite}: AlbumMediaGridProps) {
+export function MediaGrid({medias, onSetFavorite}: MediaGridProps) {
     return (
         <Box sx={(theme) => ({
             borderTop: '1px solid rgba(255,255,255,0.07)',
@@ -29,8 +28,7 @@ export function AlbumMediaGrid({albumId, medias, onSetFavorite}: AlbumMediaGridP
                     >
                         {dayMedias.map((media) => (
                             <MediaThumbnail
-                                key={media.id}
-                                albumId={albumId}
+                                key={`${media.albumId.owner}/${media.id}`}
                                 media={media}
                                 onSetFavorite={onSetFavorite}
                             />

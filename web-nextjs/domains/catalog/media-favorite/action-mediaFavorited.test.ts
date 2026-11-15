@@ -16,7 +16,7 @@ function stateWithMedias(...medias: Media[]): CatalogViewerState {
 
 describe("action:mediaFavorited", () => {
     it("should select only the favorited media as favorited by the current user, keeping the other users", () => {
-        const action = mediaFavorited<CatalogViewerState>({mediaId: someMedia.id});
+        const action = mediaFavorited<CatalogViewerState>({owner: someMedia.albumId.owner, mediaId: someMedia.id});
 
         const got = catalogViewerPageSelector(action.reducer(stateWithMedias({...someMedia, favoritedBy: [herselfUser]}, anotherMedia), action));
 
@@ -31,7 +31,7 @@ describe("action:mediaFavorited", () => {
 
     it("should apply on any state holding medias", () => {
         const tagsPageState: FavoritableMediasState & { tag: string } = {tag: "favorite", medias: [{day: someMediasByDays[0].day, medias: [someMedia]}]};
-        const action = mediaFavorited<typeof tagsPageState>({mediaId: someMedia.id});
+        const action = mediaFavorited<typeof tagsPageState>({owner: someMedia.albumId.owner, mediaId: someMedia.id});
 
         const got = action.reducer(tagsPageState, action);
 

@@ -14,9 +14,9 @@ import {sharingDialogSelector} from '@/domains/catalog/sharing/selector-sharingD
 import {newClientAdapterFactory} from '@/domains/catalog/adapters/client-adapter-factory';
 import {useSessionAwareThunks} from '@/libs/security/client';
 import {ErrorMessage} from '@/components/ErrorMessage';
+import {MediaGrid} from '@/components/MediaGrid';
 import {AlbumHeader} from '../AlbumHeader';
 import {AlbumRail} from '../AlbumRail';
-import {AlbumMediaGrid} from '../AlbumMediaGrid';
 import {NeighbourAlbumLink} from '../NeighbourAlbumLink';
 import {PreviousAlbumBanner} from '../PreviousAlbumBanner';
 import {AlbumActionsFab} from '../AlbumActionsFab';
@@ -163,7 +163,7 @@ export function AlbumPageContentView({
                     <NoMedia nextAlbum={nextAlbum} previousAlbum={previousAlbum}/>
                 ) : (
                     <>
-                        <AlbumMediaGrid albumId={displayedAlbum.albumId} medias={medias} onSetFavorite={onSetFavorite}/>
+                        <MediaGrid medias={medias} onSetFavorite={onSetFavorite}/>
                         {nextAlbum && (
                             <Box
                                 sx={{

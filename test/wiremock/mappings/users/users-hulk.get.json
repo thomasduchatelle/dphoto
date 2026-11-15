@@ -1,0 +1,17 @@
+{
+  "priority": 10,
+  "request": {
+    "method": "GET",
+    "url": "/api/v1/users?emails=hulk%40avenger.com"
+  },
+  "response": {
+    "status": 200,
+    "jsonBody": [
+      {
+        "name": "Hulk",
+        "email": "hulk@avenger.com",
+        "picture": "/api/static/hulk-profile.webp"
+      }
+    ]
+  }
+}

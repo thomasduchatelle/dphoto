@@ -90,3 +90,11 @@ export const Scrolled: Story = {
         </Box>
     ),
 };
+
+export const TagsSection: Story = {
+    parameters: {
+        nextjs: {
+            navigation: {pathname: '/tags'},
+        },
+    },
+};

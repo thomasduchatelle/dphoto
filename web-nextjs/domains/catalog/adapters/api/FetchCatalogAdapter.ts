@@ -2,6 +2,7 @@ import {Album, AlbumCover, AlbumId, albumKey, CatalogError, computeAlbumTemperat
 import {GrantAlbumAccessAPI, RevokeAlbumAccessAPI} from "../../sharing";
 import {AddTagPort, DeleteAlbumPort, FetchAlbumsAndMediasPort, RemoveTagPort, SaveAlbumNamePort, SetFavoritePort, UpdateAlbumDatesPort} from "@/domains/catalog";
 import {CreateAlbumPort, CreateAlbumRequest} from "../../album-create/thunk-submitCreateAlbum";
+import {SearchMediasByTagPort} from "../../tags";
 import {mediaUrl} from "@/libs/requests/media-url";
 import {SessionExpiredException} from "@/libs/security/client";
 
@@ -34,6 +35,10 @@ interface RestMedia {
     favoritedBy?: string[]
 }
 
+interface RestSearchedMedia extends RestMedia {
+    albumId: AlbumId
+}
+
 interface RestUserDetails {
     name: string
     email: string
@@ -57,6 +62,7 @@ export type MasterCatalogAdapter =
     & AddTagPort
     & RemoveTagPort
     & SetFavoritePort
+    & SearchMediasByTagPort
 
 export class FetchCatalogAdapter implements MasterCatalogAdapter {
     constructor(
@@ -186,14 +192,27 @@ export class FetchCatalogAdapter implements MasterCatalogAdapter {
                 return Promise.reject<RestMedia[]>(err)
             });
 
+        return this.convertMediasFromREST(medias.map(media => ({...media, albumId})));
+    }
+
+    public async searchMediasByTag(tag: string): Promise<Media[]> {
+        const medias = await this.fetchRequest<RestSearchedMedia[]>(`/medias?tags=${encodeURIComponent(tag)}`);
+
+        return this.convertMediasFromREST(medias.map(media => ({
+            ...media,
+            albumId: {owner: media.albumId.owner, folderName: media.albumId.folderName.replace(/^\//, "")},
+        })));
+    }
+
+    private async convertMediasFromREST(medias: RestSearchedMedia[]): Promise<Media[]> {
         const users = await this.findUserDetails(new Set(medias.flatMap(media => media.favoritedBy ?? [])))
             .then(details => new Map(details.map(user => [user.email, user])))
             .catch(err => {
-                console.warn('fetchMedias > failed to resolve the users who favorited the medias', err);
+                console.warn('convertMediasFromREST > failed to resolve the users who favorited the medias', err);
                 return new Map<string, UserDetails>();
             });
 
-        return medias.map((media): Media => {
+        return medias.map(({albumId, ...media}): Media => {
             const type = convertToType(media.type);
             const contentPath = `/api/v1/owners/${albumId.owner}/medias/${media.id}/${media.filename}`;
             return {

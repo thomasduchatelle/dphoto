@@ -36,7 +36,7 @@ describe("thunk:setFavoriteThunk", () => {
 
         await setFavoriteThunk(dispatched.push.bind(dispatched), port, mediaOfHerself, true);
 
-        expect(dispatched).toEqual([mediaFavorited({mediaId: mediaOfHerself.id})]);
+        expect(dispatched).toEqual([mediaFavorited({owner: herselfAlbumId.owner, mediaId: mediaOfHerself.id})]);
         expect(port.favorites).toEqual([{owner: herselfAlbumId.owner, mediaId: mediaOfHerself.id}]);
     });
 
@@ -47,8 +47,8 @@ describe("thunk:setFavoriteThunk", () => {
         await setFavoriteThunk(dispatched.push.bind(dispatched), port, mediaOfHerself, true);
 
         expect(dispatched).toEqual([
-            mediaFavorited({mediaId: mediaOfHerself.id}),
-            mediaUnfavorited({mediaId: mediaOfHerself.id}),
+            mediaFavorited({owner: herselfAlbumId.owner, mediaId: mediaOfHerself.id}),
+            mediaUnfavorited({owner: herselfAlbumId.owner, mediaId: mediaOfHerself.id}),
         ]);
     });
 
@@ -59,7 +59,7 @@ describe("thunk:setFavoriteThunk", () => {
 
         await setFavoriteThunk(dispatched.push.bind(dispatched), port, mediaOfHerself, false);
 
-        expect(dispatched).toEqual([mediaUnfavorited({mediaId: mediaOfHerself.id})]);
+        expect(dispatched).toEqual([mediaUnfavorited({owner: herselfAlbumId.owner, mediaId: mediaOfHerself.id})]);
         expect(port.favorites).toEqual([]);
     });
 
@@ -70,8 +70,8 @@ describe("thunk:setFavoriteThunk", () => {
         await setFavoriteThunk(dispatched.push.bind(dispatched), port, mediaOfHerself, false);
 
         expect(dispatched).toEqual([
-            mediaUnfavorited({mediaId: mediaOfHerself.id}),
-            mediaFavorited({mediaId: mediaOfHerself.id}),
+            mediaUnfavorited({owner: herselfAlbumId.owner, mediaId: mediaOfHerself.id}),
+            mediaFavorited({owner: herselfAlbumId.owner, mediaId: mediaOfHerself.id}),
         ]);
     });
 });
