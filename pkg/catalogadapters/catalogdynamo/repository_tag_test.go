@@ -11,6 +11,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/feature/dynamodb/attributevalue"
 	"github.com/aws/aws-sdk-go-v2/feature/dynamodb/expression"
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/suite"
 	"github.com/thomasduchatelle/dphoto/pkg/awssupport/appdynamodb"
 	"github.com/thomasduchatelle/dphoto/pkg/awssupport/dynamotestutils"
@@ -168,7 +169,7 @@ func (s *TagTestSuite) TestFindMediasByTag_dropsAMediaWhoseMetadataNoLongerCarri
 // givenOrphanTagSibling writes a TAG# sibling (and its GSI entry) for a media whose #METADATA
 // does not carry the tag, reproducing index drift (e.g. a partial-failure during RemoveTag).
 func (s *TagTestSuite) givenOrphanTagSibling(owner ownermodel.Owner, mediaId catalog.MediaId, tag catalog.Tag) {
-	item, err := marshalTag(owner, mediaId, tag, 1)
+	item, err := marshalTag(owner, mediaId, time.Date(2024, 7, 2, 10, 0, 0, 0, time.UTC), tag, 1)
 	s.Require().NoError(err)
 	_, err = s.repo.client.PutItem(context.Background(), &dynamodb.PutItemInput{Item: item, TableName: &s.repo.table})
 	s.Require().NoError(err)
@@ -181,13 +182,13 @@ func (s *TagTestSuite) TestAddTag_siblingSurvivesAStaleConcurrentRemove() {
 	// finally RemoveTag's stale sibling-delete runs LAST. Without the TagVersion guard this last
 	// delete would strand the tag in #METADATA while erasing it from the index, making a real tag
 	// invisible on the Tags page. The guard must reject it.
-	removeVersion, err := s.repo.updateMediaTags(context.Background(), s.holidays.Owner, s.mediaInJan,
+	removed, err := s.repo.updateMediaTags(context.Background(), s.holidays.Owner, s.mediaInJan,
 		expression.Delete(expression.Name("Tags"), expression.Value(stringSet(s.favorite))))
 	s.Require().NoError(err)
 
 	s.Require().NoError(s.repo.AddTag(context.Background(), s.holidays.Owner, s.mediaInJan, s.favorite))
 
-	s.Require().NoError(s.repo.deleteTagSibling(context.Background(), s.holidays.Owner, s.mediaInJan, s.favorite, removeVersion),
+	s.Require().NoError(s.repo.deleteTagSibling(context.Background(), s.holidays.Owner, s.mediaInJan, s.favorite, removed.TagVersion),
 		"a stale delete losing the version race must be a no-op success")
 
 	s.True(slices.Contains(s.tagsOfMediaInAlbum(s.holidays, s.mediaInJan), s.favorite.String()),
@@ -202,19 +203,19 @@ func (s *TagTestSuite) TestPutTagSibling_staleWriteDoesNotOverwriteANewerSibling
 	// A stale AddTag's sibling-put (low version) must not clobber a sibling already written by a
 	// newer operation (high version). This exercises the TagVersion < :v REJECT branch of the
 	// guard directly: the sibling is present at the newer version when the stale put runs.
-	staleVersion, err := s.repo.updateMediaTags(context.Background(), s.holidays.Owner, s.mediaInJan,
+	stale, err := s.repo.updateMediaTags(context.Background(), s.holidays.Owner, s.mediaInJan,
 		expression.Add(expression.Name("Tags"), expression.Value(stringSet(s.favorite))))
 	s.Require().NoError(err)
 
-	newerVersion, err := s.repo.updateMediaTags(context.Background(), s.holidays.Owner, s.mediaInJan,
+	newer, err := s.repo.updateMediaTags(context.Background(), s.holidays.Owner, s.mediaInJan,
 		expression.Add(expression.Name("Tags"), expression.Value(stringSet(s.favorite))))
 	s.Require().NoError(err)
-	s.Require().NoError(s.repo.putTagSibling(context.Background(), s.holidays.Owner, s.mediaInJan, s.favorite, newerVersion))
+	s.Require().NoError(s.repo.putTagSibling(context.Background(), s.holidays.Owner, s.mediaInJan, newer.DateTime, s.favorite, newer.TagVersion))
 
-	s.Require().NoError(s.repo.putTagSibling(context.Background(), s.holidays.Owner, s.mediaInJan, s.favorite, staleVersion),
+	s.Require().NoError(s.repo.putTagSibling(context.Background(), s.holidays.Owner, s.mediaInJan, stale.DateTime, s.favorite, stale.TagVersion),
 		"a stale put losing the version race must be a no-op success")
 
-	s.Equal(newerVersion, s.tagSiblingVersion(s.holidays.Owner, s.mediaInJan, s.favorite),
+	s.Equal(newer.TagVersion, s.tagSiblingVersion(s.holidays.Owner, s.mediaInJan, s.favorite),
 		"the stale put must NOT have overwritten the sibling stamped by the newer operation")
 }
 
@@ -240,7 +241,6 @@ func (s *TagTestSuite) TestFindMediasByTag_returnsEveryMatchingMediaWithItsAlbum
 	medias, err := s.repo.FindMediasByTag(context.Background(), s.holidays.Owner, s.favorite)
 	s.Require().NoError(err)
 
-	sort.Slice(medias, func(i, j int) bool { return medias[i].Id < medias[j].Id })
 	s.Require().Len(medias, 2)
 
 	byMedia := map[catalog.MediaId]*catalog.MediaWithAlbum{}
@@ -258,6 +258,72 @@ func (s *TagTestSuite) TestFindMediasByTag_returnsEveryMatchingMediaWithItsAlbum
 	s.Require().NotNil(jul)
 	s.Equal(s.summer, jul.AlbumId)
 	s.Equal([]string{"favorite"}, tagStringsSorted(jul.Tags))
+}
+
+func (s *TagTestSuite) TestFindMediasByTag_returnsTheMediasNewestFirstAcrossAlbums() {
+	aprSig := catalog.MediaSignature{SignatureSha256: "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", SignatureSize: 30}
+	mediaInApr := mustGenerateMediaId(catalog.GenerateMediaId(aprSig))
+	s.Require().NoError(s.repo.InsertMedias(context.Background(), s.holidays.Owner, []catalog.CreateMediaRequest{
+		{Id: mediaInApr, Signature: aprSig, FolderName: s.holidays.FolderName, Filename: "apr.jpg", Type: catalog.MediaTypeImage, Details: catalog.MediaDetails{DateTime: time.Date(2024, 4, 2, 10, 0, 0, 0, time.UTC)}},
+	}))
+
+	for _, mediaId := range []catalog.MediaId{s.mediaInJan, s.mediaInJul, mediaInApr} {
+		s.Require().NoError(s.repo.AddTag(context.Background(), s.holidays.Owner, mediaId, s.favorite))
+	}
+
+	medias, err := s.repo.FindMediasByTag(context.Background(), s.holidays.Owner, s.favorite)
+	s.Require().NoError(err)
+
+	gotIds := make([]catalog.MediaId, 0, len(medias))
+	for _, media := range medias {
+		gotIds = append(gotIds, media.Id)
+	}
+	s.Equal([]catalog.MediaId{s.mediaInJul, mediaInApr, s.mediaInJan}, gotIds,
+		"medias are ordered by date DESC, whichever album they belong to and whatever order they were tagged in")
+}
+
+func TestSortNewestFirst(t *testing.T) {
+	jan := &catalog.MediaWithAlbum{MediaMeta: catalog.MediaMeta{Id: "media-jan", Details: catalog.MediaDetails{DateTime: time.Date(2024, 1, 2, 10, 0, 0, 0, time.UTC)}}}
+	julA := &catalog.MediaWithAlbum{MediaMeta: catalog.MediaMeta{Id: "media-jul-a", Details: catalog.MediaDetails{DateTime: time.Date(2024, 7, 2, 10, 0, 0, 0, time.UTC)}}}
+	julB := &catalog.MediaWithAlbum{MediaMeta: catalog.MediaMeta{Id: "media-jul-b", Details: catalog.MediaDetails{DateTime: time.Date(2024, 7, 2, 10, 0, 0, 0, time.UTC)}}}
+	dec := &catalog.MediaWithAlbum{MediaMeta: catalog.MediaMeta{Id: "media-dec", Details: catalog.MediaDetails{DateTime: time.Date(2024, 12, 2, 10, 0, 0, 0, time.UTC)}}}
+
+	type args struct {
+		medias []*catalog.MediaWithAlbum
+	}
+	tests := []struct {
+		name string
+		args args
+		want []*catalog.MediaWithAlbum
+	}{
+		{
+			name: "it should keep the medias already read newest first",
+			args: args{medias: []*catalog.MediaWithAlbum{dec, julB, julA, jan}},
+			want: []*catalog.MediaWithAlbum{dec, julB, julA, jan},
+		},
+		{
+			name: "it should order newest first the medias read oldest first",
+			args: args{medias: []*catalog.MediaWithAlbum{jan, julA, julB, dec}},
+			want: []*catalog.MediaWithAlbum{dec, julB, julA, jan},
+		},
+		{
+			name: "it should order newest first the medias read in an arbitrary order",
+			args: args{medias: []*catalog.MediaWithAlbum{julA, jan, dec, julB}},
+			want: []*catalog.MediaWithAlbum{dec, julB, julA, jan},
+		},
+		{
+			name: "it should accept an empty list",
+			args: args{medias: nil},
+			want: nil,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			sortNewestFirst(tt.args.medias)
+			assert.Equal(t, tt.want, tt.args.medias)
+		})
+	}
 }
 
 func tagStringsSorted(tags []catalog.Tag) []string {
