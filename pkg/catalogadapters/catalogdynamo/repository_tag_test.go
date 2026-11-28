@@ -11,6 +11,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/feature/dynamodb/attributevalue"
 	"github.com/aws/aws-sdk-go-v2/feature/dynamodb/expression"
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb"
+	"github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/suite"
 	"github.com/thomasduchatelle/dphoto/pkg/awssupport/appdynamodb"
@@ -164,6 +165,29 @@ func (s *TagTestSuite) TestFindMediasByTag_dropsAMediaWhoseMetadataNoLongerCarri
 
 	s.Require().Len(medias, 1, "only the media whose #METADATA source of truth carries the tag is returned")
 	s.Equal(s.mediaInJan, medias[0].Id)
+}
+
+func (s *TagTestSuite) TestFindMediasByTag_dropsASiblingWrittenWithoutTheMediaDateInItsSortKey() {
+	s.Require().NoError(s.repo.AddTag(context.Background(), s.holidays.Owner, s.mediaInJan, s.favorite))
+	s.Require().NoError(s.repo.AddTag(context.Background(), s.summer.Owner, s.mediaInJul, s.favorite))
+
+	s.givenLegacyTagSibling(s.summer.Owner, s.mediaInJul, s.favorite)
+
+	medias, err := s.repo.FindMediasByTag(context.Background(), s.holidays.Owner, s.favorite)
+	s.Require().NoError(err, "an unreadable index item must not fail the whole listing")
+
+	s.Require().Len(medias, 1, "only the media whose sibling carries the media date in its sort key is returned")
+	s.Equal(s.mediaInJan, medias[0].Id)
+}
+
+// givenLegacyTagSibling replaces the media's TAG# sibling with one indexed under the sort key
+// used before it carried the media date: MEDIA#{id}.
+func (s *TagTestSuite) givenLegacyTagSibling(owner ownermodel.Owner, mediaId catalog.MediaId, tag catalog.Tag) {
+	item, err := marshalTag(owner, mediaId, time.Date(2024, 7, 2, 10, 0, 0, 0, time.UTC), tag, 1)
+	s.Require().NoError(err)
+	item["MediaByTagSK"] = &types.AttributeValueMemberS{Value: "MEDIA#" + string(mediaId)}
+	_, err = s.repo.client.PutItem(context.Background(), &dynamodb.PutItemInput{Item: item, TableName: &s.repo.table})
+	s.Require().NoError(err)
 }
 
 // givenOrphanTagSibling writes a TAG# sibling (and its GSI entry) for a media whose #METADATA

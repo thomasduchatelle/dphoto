@@ -187,6 +187,8 @@ func stringSet(tag catalog.Tag) *types.AttributeValueMemberSS {
 // with the #METADATA Tags source of truth under concurrency, but a failure between the two
 // writes can still leave an orphan sibling. Such a GSI hit whose #METADATA no longer carries the
 // tag is dropped here (the truth is what the customer sees) and logged as a WARN to surface it.
+// Siblings written before the MediaByTagSK carried the media date (MEDIA#{id}) cannot be read
+// and are dropped with a WARN as well: re-tagging the media rewrites them.
 func (r *Repository) FindMediasByTag(ctx context.Context, owner ownermodel.Owner, tag catalog.Tag) ([]*catalog.MediaWithAlbum, error) {
 	expr, err := expression.NewBuilder().
 		WithKeyCondition(expression.Key("MediaByTagPK").Equal(expression.Value(MediaByTagIndexedKeyPK(owner, tag)))).
@@ -205,10 +207,12 @@ func (r *Repository) FindMediasByTag(ctx context.Context, owner ownermodel.Owner
 	}})
 
 	var keys []map[string]types.AttributeValue
+	var unreadable []string
 	for stream.HasNext() {
 		mediaId, err := unmarshalTagMediaId(stream.Next())
 		if err != nil {
-			return nil, err
+			unreadable = append(unreadable, err.Error())
+			continue
 		}
 		key, err := attributevalue.MarshalMap(MediaPrimaryKey(owner, mediaId))
 		if err != nil {
@@ -218,6 +222,9 @@ func (r *Repository) FindMediasByTag(ctx context.Context, owner ownermodel.Owner
 	}
 	if err := stream.Error(); err != nil {
 		return nil, err
+	}
+	if len(unreadable) > 0 {
+		log.WithField("Owner", owner).Warnf("medias-by-tag index has %d unreadable item(s) for tag %s, they were dropped (re-tag the medias to rewrite them): %v", len(unreadable), tag, unreadable)
 	}
 
 	metadataStream := dynamoutils.NewGetStream(ctx, dynamoutils.NewGetBatchItem(r.client, r.table, ""), keys, dynamoutils.DynamoReadBatchSize)
