@@ -1,12 +1,12 @@
 import {albumIdEquals, CatalogViewerState, EditDatesDialog} from "../language";
-import {displayedAlbumSelector} from "../language/selector-displayedAlbum";
+import {getDisplayedAlbumId} from "../language/selector-displayedAlbum";
 import {createAction} from "@/libs/daction";
 import {convertFromModelToDisplayDate, isDateAtDayEnd, isDateAtDayStart} from "../date-range/date-helper";
 
 export const editDatesDialogOpened = createAction<CatalogViewerState>(
     "EditDatesDialogOpened",
     (current: CatalogViewerState) => {
-        const {displayedAlbumId} = displayedAlbumSelector(current);
+        const displayedAlbumId = getDisplayedAlbumId(current);
 
         const selectedAlbum = current.albums.find(album => displayedAlbumId && albumIdEquals(displayedAlbumId, album.albumId));
 

@@ -1,5 +1,5 @@
 import type {Meta, StoryObj} from '@storybook/nextjs-vite';
-import {fn} from 'storybook/test';
+import {fn, userEvent, within} from 'storybook/test';
 import {FullScreenMediaViewer} from './index';
 import {AlbumId, Media, MediaType, UserDetails} from '@/domains/catalog/language';
 
@@ -82,6 +82,15 @@ export const FavoritedByMeAndOthers: Story = {
     },
 };
 
+export const FavoritesRevealedOnHover: Story = {
+    args: FavoritedByMeAndOthers.args,
+    play: async ({canvasElement}) => {
+        const body = within(canvasElement.ownerDocument.body);
+        await userEvent.hover(await body.findByRole('button', {name: 'Remove from favorites'}));
+        await body.findByText('Black Widow');
+    },
+};
+
 export const FavoritedByOthers: Story = {
     args: {
         medias: [{...sampleMedias[0], favoritedBy: [blackWidow, hulk]}, sampleMedias[1], sampleMedias[2]],
@@ -108,7 +117,7 @@ export const LastMedia: Story = {
 
 export const WithVideo: Story = {
     args: {
-        ...mediasWithFavorites([
+        medias: [
             {
                 id: 'media-video',
                 albumId,
@@ -123,14 +132,14 @@ export const WithVideo: Story = {
                 favoritedBy: [],
             },
             ...sampleMedias,
-        ]),
+        ],
         displayedIndex: 0,
     },
 };
 
 export const BrokenImage: Story = {
     args: {
-        ...mediasWithFavorites([
+        medias: [
             {
                 id: 'broken-media',
                 albumId,
@@ -144,7 +153,7 @@ export const BrokenImage: Story = {
                 favorited: false,
                 favoritedBy: [],
             },
-        ]),
+        ],
         displayedIndex: 0,
     },
 };

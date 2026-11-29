@@ -8,6 +8,7 @@ import Video from 'yet-another-react-lightbox/plugins/video';
 import Zoom from 'yet-another-react-lightbox/plugins/zoom';
 import 'yet-another-react-lightbox/styles.css';
 import 'yet-another-react-lightbox/plugins/counter.css';
+import {Theme, ThemeProvider} from '@mui/material/styles';
 import {Media, MediaType} from '@/domains/catalog/language';
 import {FavoriteStar} from '@/components/FavoriteStar';
 import {mediaUrl} from '@/libs/requests/media-url';
@@ -58,6 +59,10 @@ function toSlide(media: Media): Slide {
     };
 }
 
+const YARL_PORTAL_Z_INDEX = 9999;
+
+const aboveLightbox = (theme: Theme): Theme => ({...theme, zIndex: {...theme.zIndex, tooltip: YARL_PORTAL_Z_INDEX + 1}});
+
 function FavoriteButton({medias, onSetFavorite}: Pick<FullScreenMediaViewerProps, 'medias' | 'onSetFavorite'>) {
     const {currentIndex} = useLightboxState();
     const media = medias[currentIndex];
@@ -65,7 +70,11 @@ function FavoriteButton({medias, onSetFavorite}: Pick<FullScreenMediaViewerProps
         return null;
     }
 
-    return <FavoriteStar favorited={media.favorited} favoritedBy={media.favoritedBy} onChange={(favorite) => onSetFavorite(media, favorite)} size="large"/>;
+    return (
+        <ThemeProvider theme={aboveLightbox}>
+            <FavoriteStar favorited={media.favorited} favoritedBy={media.favoritedBy} onChange={(favorite) => onSetFavorite(media, favorite)} size="large"/>
+        </ThemeProvider>
+    );
 }
 
 export function FullScreenMediaViewer({medias, displayedIndex, slideshow, onClose, onNavigate, onSetFavorite}: FullScreenMediaViewerProps) {

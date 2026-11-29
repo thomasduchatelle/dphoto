@@ -36,8 +36,6 @@ export enum MediaType {
 
 export type MediaId = string
 
-export const FAVORITE_TAG = "favorite"
-
 export interface Media {
     id: MediaId
     albumId: AlbumId
