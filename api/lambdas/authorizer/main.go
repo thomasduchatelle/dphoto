@@ -48,7 +48,7 @@ func Handler(request events.APIGatewayV2CustomAuthorizerV2Request) (events.APIGa
 	user := claims.AsCurrentUser()
 
 	// Check permissions based on the route
-	err = checkPermissions(ctx, user, request.RouteKey, request.RawPath)
+	err = checkPermissions(ctx, pkgfactory.AclCatalogAuthoriser(ctx), user, request.RouteKey, request.RawPath)
 	if err != nil {
 		log.WithError(err).Warnf("Permission denied for user %s on route %s", user.UserId, request.RouteKey)
 		return denyResponse(), nil
@@ -178,16 +178,28 @@ var supportedRoutes = []AuthorizedRoute{
 		},
 	},
 
+	// Favorite endpoints - any user who can view the media
+	{
+		Route: Route{Pattern: "/api/v1/owners/{owner}/medias/{mediaId}/favorite", Method: "PUT"},
+		Authorize: func(ctx context.Context, authoriser *catalogacl.CatalogAuthorizer, user usermodel.CurrentUser, pathParams map[string]string) error {
+			// favorite-media (add)
+			return authoriser.IsAuthorisedToViewMedia(ctx, user, ownermodel.Owner(pathParams["owner"]), catalog.MediaId(pathParams["mediaId"]))
+		},
+	},
+	{
+		Route: Route{Pattern: "/api/v1/owners/{owner}/medias/{mediaId}/favorite", Method: "DELETE"},
+		Authorize: func(ctx context.Context, authoriser *catalogacl.CatalogAuthorizer, user usermodel.CurrentUser, pathParams map[string]string) error {
+			// favorite-media (remove)
+			return authoriser.IsAuthorisedToViewMedia(ctx, user, ownermodel.Owner(pathParams["owner"]), catalog.MediaId(pathParams["mediaId"]))
+		},
+	},
+
 	// Archive endpoints
 	{
 		Route: Route{Pattern: "/api/v1/owners/{owner}/medias/{mediaId}/{filename}", Method: "GET"},
 		Authorize: func(ctx context.Context, authoriser *catalogacl.CatalogAuthorizer, user usermodel.CurrentUser, pathParams map[string]string) error {
 			// get-media
-			err := authoriser.IsAuthorisedToViewMedia(ctx, user, ownermodel.Owner(pathParams["owner"]), catalog.MediaId(pathParams["mediaId"]))
-			if errors.Is(err, aclcore.AccessForbiddenError) {
-				return err
-			}
-			return err
+			return authoriser.IsAuthorisedToViewMedia(ctx, user, ownermodel.Owner(pathParams["owner"]), catalog.MediaId(pathParams["mediaId"]))
 		},
 	},
 
@@ -226,9 +238,7 @@ var supportedRoutes = []AuthorizedRoute{
 	},
 }
 
-func checkPermissions(ctx context.Context, user usermodel.CurrentUser, routeKey, rawPath string) error {
-	authoriser := pkgfactory.AclCatalogAuthoriser(ctx)
-
+func checkPermissions(ctx context.Context, authoriser *catalogacl.CatalogAuthorizer, user usermodel.CurrentUser, routeKey, rawPath string) error {
 	// Parse route key to extract method and template path
 	parts := strings.Fields(routeKey)
 	if len(parts) < 2 {
@@ -237,26 +247,13 @@ func checkPermissions(ctx context.Context, user usermodel.CurrentUser, routeKey,
 
 	method := parts[0]
 
-	// Extract route patterns from authorized routes
-	routes := make([]Route, len(supportedRoutes))
-	for i, ar := range supportedRoutes {
-		routes[i] = ar.Route
-	}
-
-	// Match the route using the route matching system
-	matched, err := MatchRoute(routes, method, rawPath)
-	if err != nil {
-		return errors.Wrapf(err, "route %s %s", method, rawPath)
-	}
-
-	// Find the corresponding authorized route and execute its authorization logic
-	for _, ar := range supportedRoutes {
-		if ar.Route.Pattern == matched.Route.Pattern && ar.Route.Method == matched.Route.Method {
-			return ar.Authorize(ctx, authoriser, user, matched.PathParams)
+	for _, route := range supportedRoutes {
+		if pathParams, ok := route.match(method, rawPath); ok {
+			return route.Authorize(ctx, authoriser, user, pathParams)
 		}
 	}
 
-	return errors.Errorf("no authorization logic found for route pattern: %s", matched.Route.Pattern)
+	return errors.Errorf("no matching route found for %s %s", method, rawPath)
 }
 
 func allowResponse(claims aclcore.Claims) events.APIGatewayV2CustomAuthorizerSimpleResponse {

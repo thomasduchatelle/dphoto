@@ -8,6 +8,7 @@ import (
 	"github.com/pkg/errors"
 	"github.com/thomasduchatelle/dphoto/pkg/catalog"
 	"github.com/thomasduchatelle/dphoto/pkg/ownermodel"
+	"github.com/thomasduchatelle/dphoto/pkg/usermodel"
 )
 
 var AlbumNotEmptyErr = errors.New("album cannot be deleted while it still contains medias")
@@ -23,16 +24,16 @@ type albumWithMedias struct {
 // mutation and deleting an album that still contains medias is explicitly rejected
 // (AlbumNotEmptyErr).
 //
-// Tags are held in a separate map keyed by media id, because a media is tagged independently
-// from the album it lives in: moving a media between albums never touches its tags.
+// Favorites are held in a separate map keyed by media id, because a media is liked independently
+// from the album it lives in: moving a media between albums never touches them.
 //
 // It implements every port the production code consumes:
 // catalog.TimelineRepository, catalog.MediaReadRepository, catalog.TransferMediasRepositoryPort,
 // catalog.CountMediasBySelectorsPort, catalog.InsertMediasRepositoryPort, catalog.FindAlbumByOwnerPort,
-// catalog.TagRepository, catalog.RepositoryAdapter.
+// catalog.FavoriteRepository, catalog.RepositoryAdapter.
 type CatalogInMemory struct {
-	albums map[catalog.AlbumId]*albumWithMedias
-	tags   map[catalog.MediaId][]catalog.Tag
+	albums    map[catalog.AlbumId]*albumWithMedias
+	favorites map[catalog.MediaId][]usermodel.UserId
 }
 
 // AlbumSeed is the single seed structure consumed by NewCatalogInMemory: an album with
@@ -59,8 +60,8 @@ func withMedias(albumId catalog.AlbumId, medias ...*catalog.MediaMeta) AlbumSeed
 
 func NewCatalogInMemory(seeds ...AlbumSeed) *CatalogInMemory {
 	store := &CatalogInMemory{
-		albums: make(map[catalog.AlbumId]*albumWithMedias),
-		tags:   make(map[catalog.MediaId][]catalog.Tag),
+		albums:    make(map[catalog.AlbumId]*albumWithMedias),
+		favorites: make(map[catalog.MediaId][]usermodel.UserId),
 	}
 	for _, seed := range seeds {
 		clone := *seed.Album
@@ -69,8 +70,8 @@ func NewCatalogInMemory(seeds ...AlbumSeed) *CatalogInMemory {
 			Medias: append([]*catalog.MediaMeta(nil), seed.Medias...),
 		}
 		for _, media := range seed.Medias {
-			if len(media.Tags) > 0 {
-				store.tags[media.Id] = append([]catalog.Tag(nil), media.Tags...)
+			if len(media.FavoritedBy) > 0 {
+				store.favorites[media.Id] = append([]usermodel.UserId(nil), media.FavoritedBy...)
 			}
 		}
 	}
@@ -192,17 +193,17 @@ func (c *CatalogInMemory) FindMedias(_ context.Context, request *catalog.FindMed
 			continue
 		}
 		for _, media := range entry.Medias {
-			medias = append(medias, c.withTags(media))
+			medias = append(medias, c.withFavorites(media))
 		}
 	}
 	return medias, nil
 }
 
-// withTags returns a copy of the media with the tags held in the separate tag map, mirroring
-// production where the tag set lives on the media #METADATA row (its source of truth).
-func (c *CatalogInMemory) withTags(media *catalog.MediaMeta) *catalog.MediaMeta {
+// withFavorites returns a copy of the media with the favorites held in the separate map, mirroring
+// production where they live on the media #METADATA row (their source of truth).
+func (c *CatalogInMemory) withFavorites(media *catalog.MediaMeta) *catalog.MediaMeta {
 	clone := *media
-	clone.Tags = append([]catalog.Tag(nil), c.tags[media.Id]...)
+	clone.FavoritedBy = append([]usermodel.UserId(nil), c.favorites[media.Id]...)
 	return &clone
 }
 
@@ -221,70 +222,34 @@ func (c *CatalogInMemory) FindMediaCurrentAlbum(_ context.Context, owner ownermo
 	return nil, catalog.MediaNotFoundError
 }
 
-// AddTag attaches the tag to the owner's media. It full-scans to prove the media is owned
-// (MediaNotFoundError otherwise), then records the tag independently of the album. Idempotent.
-func (c *CatalogInMemory) AddTag(ctx context.Context, owner ownermodel.Owner, mediaId catalog.MediaId, tag catalog.Tag) error {
+func (c *CatalogInMemory) AddFavorite(ctx context.Context, owner ownermodel.Owner, mediaId catalog.MediaId, userId usermodel.UserId) error {
 	if _, err := c.FindMediaCurrentAlbum(ctx, owner, mediaId); err != nil {
 		return err
 	}
-	for _, existing := range c.tags[mediaId] {
-		if existing.String() == tag.String() {
-			return nil
-		}
+	if !slices.Contains(c.favorites[mediaId], userId) {
+		c.favorites[mediaId] = append(c.favorites[mediaId], userId)
 	}
-	c.tags[mediaId] = append(c.tags[mediaId], tag)
 	return nil
 }
 
-// RemoveTag detaches the tag from the owner's media. Idempotent: removing an absent tag, or a
-// tag of a media that is not owned, succeeds.
-func (c *CatalogInMemory) RemoveTag(_ context.Context, _ ownermodel.Owner, mediaId catalog.MediaId, tag catalog.Tag) error {
-	remaining := c.tags[mediaId][:0]
-	for _, existing := range c.tags[mediaId] {
-		if existing.String() != tag.String() {
-			remaining = append(remaining, existing)
-		}
-	}
+func (c *CatalogInMemory) RemoveFavorite(_ context.Context, _ ownermodel.Owner, mediaId catalog.MediaId, userId usermodel.UserId) error {
+	remaining := slices.DeleteFunc(c.favorites[mediaId], func(existing usermodel.UserId) bool {
+		return existing == userId
+	})
 	if len(remaining) == 0 {
-		delete(c.tags, mediaId)
+		delete(c.favorites, mediaId)
 	} else {
-		c.tags[mediaId] = remaining
+		c.favorites[mediaId] = remaining
 	}
 	return nil
 }
 
-// FindMediasByTag full-scans the medias to return every one carrying the tag for the owner,
-// each with the album it currently lives in and its full tag set.
-func (c *CatalogInMemory) FindMediasByTag(_ context.Context, owner ownermodel.Owner, tag catalog.Tag) ([]*catalog.MediaWithAlbum, error) {
-	var medias []*catalog.MediaWithAlbum
-	for albumId, entry := range c.albums {
-		if albumId.Owner != owner {
-			continue
-		}
-		for _, media := range entry.Medias {
-			for _, existing := range c.tags[media.Id] {
-				if existing.String() == tag.String() {
-					medias = append(medias, &catalog.MediaWithAlbum{
-						MediaMeta: *c.withTags(media),
-						AlbumId:   albumId,
-					})
-					break
-				}
-			}
-		}
-	}
-	return medias, nil
-}
-
-// TagsByMedia projects the tag map as sorted normalised strings so a test can assert the full
-// persisted tag state.
-func (c *CatalogInMemory) TagsByMedia() map[catalog.MediaId][]string {
-	result := make(map[catalog.MediaId][]string, len(c.tags))
-	for mediaId, tags := range c.tags {
-		values := make([]string, 0, len(tags))
-		for _, tag := range tags {
-			values = append(values, tag.String())
-		}
+// FavoritesByMedia projects the favorite map as sorted user ids so a test can assert the full
+// persisted favorite state.
+func (c *CatalogInMemory) FavoritesByMedia() map[catalog.MediaId][]usermodel.UserId {
+	result := make(map[catalog.MediaId][]usermodel.UserId, len(c.favorites))
+	for mediaId, userIds := range c.favorites {
+		values := append([]usermodel.UserId(nil), userIds...)
 		slices.Sort(values)
 		result[mediaId] = values
 	}

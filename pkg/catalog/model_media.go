@@ -3,6 +3,8 @@ package catalog
 import (
 	"fmt"
 	"time"
+
+	"github.com/thomasduchatelle/dphoto/pkg/usermodel"
 )
 
 var (
@@ -44,12 +46,13 @@ type CreateMediaRequest struct {
 
 // MediaMeta is an entry (read) of a media in the state
 type MediaMeta struct {
-	Id        MediaId        // Id is the unique identifier to use across all domains
-	Signature MediaSignature // Signature is the key used to get the image (or its location)
-	Filename  string         // Filename original filename when image was uploaded
-	Type      MediaType
-	Details   MediaDetails
-	Tags      []Tag // Tags are the normalised labels attached to the media, loaded alongside it
+	Id          MediaId        // Id is the unique identifier to use across all domains
+	Signature   MediaSignature // Signature is the key used to get the image (or its location)
+	Filename    string         // Filename original filename when image was uploaded
+	Type        MediaType
+	Details     MediaDetails
+	Tags        []Tag              // Tags are the normalised labels attached to the media, loaded alongside it
+	FavoritedBy []usermodel.UserId // FavoritedBy are the users who liked the media, loaded alongside it
 }
 
 // MediaWithAlbum is a media carrying the AlbumId it belongs to, returned when listing medias

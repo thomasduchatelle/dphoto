@@ -4,7 +4,6 @@ import (
 	"context"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/feature/dynamodb/attributevalue"
@@ -20,161 +19,35 @@ import (
 
 const mediaByTagIndex = "MediaByTagIndex"
 
-// AddTag attaches the tag to the owner's media. The media's #METADATA Tags String Set is the
-// source of truth: the tag is added with an atomic, idempotent ADD (concurrent writers merge
-// instead of clobbering), which also bumps the media's TagVersion. The returned version stamps
-// the derived TAG# sibling (feeding the medias-by-tag GSI), so a stale concurrent RemoveTag of
-// the same tag cannot delete a sibling that a later AddTag owns. It is idempotent and
+// AddTag attaches the tag to the owner's media: the tag is added to the #METADATA Tags String Set,
+// then the TAG# sibling is written with the version minted by that update. It is idempotent and
 // owner-only (MediaNotFoundError on a media the owner does not have).
-//
-// The version-guarded, non-transactional reconciliation and its accepted crash residual are
-// recorded in docs/adr/0006-media-tag-writes-version-guarded-not-transactional.md.
 func (r *Repository) AddTag(ctx context.Context, owner ownermodel.Owner, mediaId catalog.MediaId, tag catalog.Tag) error {
-	updated, err := r.updateMediaTags(ctx, owner, mediaId, expression.Add(expression.Name("Tags"), expression.Value(stringSet(tag))))
+	updated, err := r.updateIndexedSet(ctx, owner, mediaId, expression.Add(expression.Name("Tags"), expression.Value(stringSet(tag.String()))))
 	if err != nil {
 		return err
 	}
-	return r.putTagSibling(ctx, owner, mediaId, updated.DateTime, tag, updated.TagVersion)
-}
 
-// RemoveTag detaches the tag from the owner's media: it is removed from the #METADATA Tags
-// String Set (the source of truth) with an atomic, idempotent DELETE that bumps the media's
-// TagVersion, then the derived TAG# sibling is deleted — but only if no later AddTag has
-// claimed it with a higher version. It is idempotent (removing an absent tag, or a tag of a
-// media that does not exist, succeeds).
-func (r *Repository) RemoveTag(ctx context.Context, owner ownermodel.Owner, mediaId catalog.MediaId, tag catalog.Tag) error {
-	updated, err := r.updateMediaTags(ctx, owner, mediaId, expression.Delete(expression.Name("Tags"), expression.Value(stringSet(tag))))
-	if err != nil {
-		if errors.Is(err, catalog.MediaNotFoundError) {
-			return nil
-		}
-		return err
-	}
-	return r.deleteTagSibling(ctx, owner, mediaId, tag, updated.TagVersion)
-}
-
-// updatedMediaTags is the projection of the #METADATA row returned by updateMediaTags.
-type updatedMediaTags struct {
-	TagVersion int64
-	DateTime   time.Time
-}
-
-// updateMediaTags applies a String Set update (ADD or DELETE) to the media's #METADATA row and
-// atomically bumps its TagVersion, returning the new version and the media date (used to sort
-// the TAG# sibling in the index). Because DynamoDB serialises the #METADATA updates, the version
-// is monotonic: a set mutation that logically happens later always carries a higher version. The
-// update is guarded by attribute_exists(PK) so an absent (not owned) media is rejected as
-// MediaNotFoundError rather than created.
-func (r *Repository) updateMediaTags(ctx context.Context, owner ownermodel.Owner, mediaId catalog.MediaId, tagsUpdate expression.UpdateBuilder) (*updatedMediaTags, error) {
-	key, err := attributevalue.MarshalMap(MediaPrimaryKey(owner, mediaId))
-	if err != nil {
-		return nil, errors.Wrapf(err, "failed to marshal media key %s/%s", owner, mediaId)
-	}
-
-	update := tagsUpdate.Add(expression.Name("TagVersion"), expression.Value(1))
-	expr, err := expression.NewBuilder().
-		WithUpdate(update).
-		WithCondition(expression.Name("PK").AttributeExists()).
-		Build()
-	if err != nil {
-		return nil, err
-	}
-
-	output, err := r.client.UpdateItem(ctx, &dynamodb.UpdateItemInput{
-		TableName:                 &r.table,
-		Key:                       key,
-		UpdateExpression:          expr.Update(),
-		ConditionExpression:       expr.Condition(),
-		ExpressionAttributeNames:  expr.Names(),
-		ExpressionAttributeValues: expr.Values(),
-		ReturnValues:              types.ReturnValueAllNew,
-	})
-	var conditionalCheckFailedException *types.ConditionalCheckFailedException
-	if errors.As(err, &conditionalCheckFailedException) {
-		return nil, errors.Wrapf(catalog.MediaNotFoundError, "cannot update tags of media %s/%s", owner, mediaId)
-	}
-	if err != nil {
-		return nil, errors.Wrapf(err, "failed to persist tags of media %s/%s", owner, mediaId)
-	}
-
-	updated := new(updatedMediaTags)
-	if err := attributevalue.UnmarshalMap(output.Attributes, updated); err != nil {
-		return nil, errors.Wrapf(err, "failed to unmarshal the updated #METADATA of media %s/%s", owner, mediaId)
-	}
-	if updated.TagVersion == 0 {
-		return nil, errors.Errorf("UpdateItem did not return the new TagVersion of media %s/%s", owner, mediaId)
-	}
-	return updated, nil
-}
-
-// putTagSibling writes the derived TAG# index item stamped with the given version. It only
-// overwrites a sibling stamped with an older version, so a stale AddTag cannot resurrect a
-// sibling that a later RemoveTag deleted. Losing the version race is a no-op success.
-func (r *Repository) putTagSibling(ctx context.Context, owner ownermodel.Owner, mediaId catalog.MediaId, mediaDateTime time.Time, tag catalog.Tag, version int64) error {
-	item, err := marshalTag(owner, mediaId, mediaDateTime, tag, version)
+	item, err := marshalTag(owner, mediaId, updated.DateTime, tag, updated.IndexVersion)
 	if err != nil {
 		return errors.Wrapf(err, "failed to marshal tag %s for media %s/%s", tag, owner, mediaId)
 	}
+	return errors.Wrapf(r.putIndexSibling(ctx, item, updated.IndexVersion), "failed to add tag %s to media %s/%s", tag, owner, mediaId)
+}
 
-	cond, err := expression.NewBuilder().
-		WithCondition(expression.Or(
-			expression.Name("TagVersion").AttributeNotExists(),
-			expression.Name("TagVersion").LessThan(expression.Value(version)),
-		)).
-		Build()
+// RemoveTag detaches the tag from the owner's media: the tag is removed from the #METADATA Tags
+// String Set, then the TAG# sibling is deleted unless a later AddTag claimed it. It is idempotent
+// (removing an absent tag, or a tag of a media that does not exist, succeeds).
+func (r *Repository) RemoveTag(ctx context.Context, owner ownermodel.Owner, mediaId catalog.MediaId, tag catalog.Tag) error {
+	updated, err := r.updateIndexedSet(ctx, owner, mediaId, expression.Delete(expression.Name("Tags"), expression.Value(stringSet(tag.String()))))
+	if errors.Is(err, catalog.MediaNotFoundError) {
+		return nil
+	}
 	if err != nil {
 		return err
 	}
 
-	_, err = r.client.PutItem(ctx, &dynamodb.PutItemInput{
-		Item:                      item,
-		TableName:                 &r.table,
-		ConditionExpression:       cond.Condition(),
-		ExpressionAttributeNames:  cond.Names(),
-		ExpressionAttributeValues: cond.Values(),
-	})
-	var conditionalCheckFailedException *types.ConditionalCheckFailedException
-	if errors.As(err, &conditionalCheckFailedException) {
-		return nil
-	}
-	return errors.Wrapf(err, "failed to add tag %s to media %s/%s", tag, owner, mediaId)
-}
-
-// deleteTagSibling removes the derived TAG# index item, but only if no later AddTag has claimed
-// it with a version higher than the one of the RemoveTag reconciling it. Losing the version
-// race (a newer sibling exists) is a no-op success, and deleting an absent sibling succeeds too.
-func (r *Repository) deleteTagSibling(ctx context.Context, owner ownermodel.Owner, mediaId catalog.MediaId, tag catalog.Tag, version int64) error {
-	key, err := attributevalue.MarshalMap(TagPrimaryKey(owner, mediaId, tag))
-	if err != nil {
-		return errors.Wrapf(err, "failed to marshal tag key %s for media %s/%s", tag, owner, mediaId)
-	}
-
-	cond, err := expression.NewBuilder().
-		WithCondition(expression.Or(
-			expression.Name("TagVersion").AttributeNotExists(),
-			expression.Name("TagVersion").LessThan(expression.Value(version)),
-		)).
-		Build()
-	if err != nil {
-		return err
-	}
-
-	_, err = r.client.DeleteItem(ctx, &dynamodb.DeleteItemInput{
-		Key:                       key,
-		TableName:                 &r.table,
-		ConditionExpression:       cond.Condition(),
-		ExpressionAttributeNames:  cond.Names(),
-		ExpressionAttributeValues: cond.Values(),
-	})
-	var conditionalCheckFailedException *types.ConditionalCheckFailedException
-	if errors.As(err, &conditionalCheckFailedException) {
-		return nil
-	}
-	return errors.Wrapf(err, "failed to remove tag %s from media %s/%s", tag, owner, mediaId)
-}
-
-func stringSet(tag catalog.Tag) *types.AttributeValueMemberSS {
-	return &types.AttributeValueMemberSS{Value: []string{tag.String()}}
+	return errors.Wrapf(r.deleteIndexSibling(ctx, TagPrimaryKey(owner, mediaId, tag), updated.IndexVersion), "failed to remove tag %s from media %s/%s", tag, owner, mediaId)
 }
 
 // FindMediasByTag queries the MediaByTagIndex to list the medias carrying the tag in
@@ -183,7 +56,7 @@ func stringSet(tag catalog.Tag) *types.AttributeValueMemberSS {
 // Medias are returned newest first ; the batch-read does not preserve the index order, so the
 // result is sorted again once read.
 //
-// The version-guarded sibling reconciliation (see AddTag/RemoveTag) keeps the index consistent
+// The version-guarded sibling reconciliation (see updateIndexedSet) keeps the index consistent
 // with the #METADATA Tags source of truth under concurrency, but a failure between the two
 // writes can still leave an orphan sibling. Such a GSI hit whose #METADATA no longer carries the
 // tag is dropped here (the truth is what the customer sees) and logged as a WARN to surface it.
