@@ -67,7 +67,7 @@ const meta = {
         displayedIndex: 0,
         onClose: fn(),
         onNavigate: fn(),
-        onToggleFavorite: fn(),
+        onSetFavorite: fn(),
     },
 } satisfies Meta<typeof FullScreenMediaViewer>;
 

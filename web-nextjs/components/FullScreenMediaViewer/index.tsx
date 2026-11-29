@@ -8,7 +8,7 @@ import Video from 'yet-another-react-lightbox/plugins/video';
 import Zoom from 'yet-another-react-lightbox/plugins/zoom';
 import 'yet-another-react-lightbox/styles.css';
 import 'yet-another-react-lightbox/plugins/counter.css';
-import {Media, MediaId, MediaType} from '@/domains/catalog/language';
+import {Media, MediaType} from '@/domains/catalog/language';
 import {MediaFavorites} from '@/domains/catalog/media-favorite';
 import {FavoriteStar} from '@/components/FavoriteStar';
 import {mediaUrl} from '@/libs/requests/media-url';
@@ -20,7 +20,7 @@ export interface FullScreenMediaViewerProps {
     favorites: MediaFavorites;
     onClose: () => void;
     onNavigate: (mediaId: string) => void;
-    onToggleFavorite: (mediaId: MediaId) => void;
+    onSetFavorite: (media: Media, favorite: boolean) => void;
 }
 
 // Widths requested through the custom image URL (`contentPath?w=<width>`). YARL
@@ -60,17 +60,17 @@ function toSlide(media: Media): Slide {
     };
 }
 
-function FavoriteButton({medias, favorites, onToggleFavorite}: Pick<FullScreenMediaViewerProps, 'medias' | 'favorites' | 'onToggleFavorite'>) {
+function FavoriteButton({medias, favorites, onSetFavorite}: Pick<FullScreenMediaViewerProps, 'medias' | 'favorites' | 'onSetFavorite'>) {
     const {currentIndex} = useLightboxState();
     const media = medias[currentIndex];
     if (!media) {
         return null;
     }
 
-    return <FavoriteStar favorite={favorites[media.id]} onToggle={() => onToggleFavorite(media.id)} size="large"/>;
+    return <FavoriteStar favorite={favorites[media.id]} onChange={(favorite) => onSetFavorite(media, favorite)} size="large"/>;
 }
 
-export function FullScreenMediaViewer({medias, displayedIndex, slideshow, favorites, onClose, onNavigate, onToggleFavorite}: FullScreenMediaViewerProps) {
+export function FullScreenMediaViewer({medias, displayedIndex, slideshow, favorites, onClose, onNavigate, onSetFavorite}: FullScreenMediaViewerProps) {
     return (
         <Lightbox
             open
@@ -84,7 +84,7 @@ export function FullScreenMediaViewer({medias, displayedIndex, slideshow, favori
             slideshow={{autoplay: slideshow}}
             toolbar={{
                 buttons: [
-                    <FavoriteButton key="favorite" medias={medias} favorites={favorites} onToggleFavorite={onToggleFavorite}/>,
+                    <FavoriteButton key="favorite" medias={medias} favorites={favorites} onSetFavorite={onSetFavorite}/>,
                     'download',
                     'slideshow',
                     'close',

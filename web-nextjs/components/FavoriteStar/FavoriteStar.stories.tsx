@@ -20,7 +20,7 @@ const meta = {
     )],
     args: {
         favorite: {favoritedByCurrentUser: false, otherUsers: []},
-        onToggle: fn(),
+        onChange: fn(),
     },
 } satisfies Meta<typeof FavoriteStar>;
 

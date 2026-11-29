@@ -1,13 +1,13 @@
-import {toggleFavoriteDeclaration} from "./thunk-toggleFavorite";
+import {setFavoriteDeclaration} from "./thunk-setFavorite";
 
 export type {FavoritableMediasState} from "./favoritable-medias-state";
-export type {MediaFavoriteAction, ToggleFavoritePort, ToggleFavoriteThunk} from "./thunk-toggleFavorite";
-export {toggleFavoriteThunk} from "./thunk-toggleFavorite";
+export type {FavoritableMedia, MediaFavoriteAction, SetFavoritePort, SetFavoriteThunk} from "./thunk-setFavorite";
+export {setFavoriteThunk} from "./thunk-setFavorite";
 export {mediaFavorited} from "./action-mediaFavorited";
 export {mediaUnfavorited} from "./action-mediaUnfavorited";
 export type {MediaFavorite, MediaFavorites} from "./selector-mediaFavorites";
 export {selectMediaFavorites} from "./selector-mediaFavorites";
 
 export const mediaFavoriteThunks = {
-    toggleFavorite: toggleFavoriteDeclaration,
+    setFavorite: setFavoriteDeclaration,
 };

@@ -8,13 +8,13 @@ import {UserAvatar} from '@/components/UserAvatar';
 
 export interface FavoriteStarProps {
     favorite: MediaFavorite;
-    onToggle: () => void;
+    onChange: (favorite: boolean) => void;
     size?: 'small' | 'large';
 }
 
 const ICON_SIZES = {small: '1.2rem', large: '2rem'};
 
-export function FavoriteStar({favorite: {favoritedByCurrentUser, otherUsers}, onToggle, size = 'small'}: FavoriteStarProps) {
+export function FavoriteStar({favorite: {favoritedByCurrentUser, otherUsers}, onChange, size = 'small'}: FavoriteStarProps) {
     const label = favoritedByCurrentUser ? 'Remove from favorites' : 'Add to favorites';
 
     return (
@@ -51,7 +51,7 @@ export function FavoriteStar({favorite: {favoritedByCurrentUser, otherUsers}, on
                         aria-label={label}
                         aria-pressed={favoritedByCurrentUser}
                         size={size}
-                        onClick={onToggle}
+                        onClick={() => onChange(!favoritedByCurrentUser)}
                         sx={{
                             color: favoritedByCurrentUser ? 'warning.main' : 'inherit',
                             p: size === 'large' ? 1 : 0.5,

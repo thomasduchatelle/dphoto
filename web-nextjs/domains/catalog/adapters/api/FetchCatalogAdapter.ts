@@ -1,6 +1,6 @@
 import {Album, AlbumCover, AlbumId, albumKey, CatalogError, computeAlbumTemperatures, CoverOrigin, Media, MediaType, OwnerDetails, UserDetails} from "../../language";
 import {GrantAlbumAccessAPI, RevokeAlbumAccessAPI} from "../../sharing";
-import {AddTagPort, DeleteAlbumPort, FetchAlbumsAndMediasPort, RemoveTagPort, SaveAlbumNamePort, ToggleFavoritePort, UpdateAlbumDatesPort} from "@/domains/catalog";
+import {AddTagPort, DeleteAlbumPort, FetchAlbumsAndMediasPort, RemoveTagPort, SaveAlbumNamePort, SetFavoritePort, UpdateAlbumDatesPort} from "@/domains/catalog";
 import {CreateAlbumPort, CreateAlbumRequest} from "../../album-create/thunk-submitCreateAlbum";
 import {mediaUrl} from "@/libs/requests/media-url";
 import {SessionExpiredException} from "@/libs/security/client";
@@ -55,7 +55,7 @@ export type MasterCatalogAdapter =
     & FetchAlbumsAndMediasPort
     & AddTagPort
     & RemoveTagPort
-    & ToggleFavoritePort
+    & SetFavoritePort
 
 export class FetchCatalogAdapter implements MasterCatalogAdapter {
     constructor(

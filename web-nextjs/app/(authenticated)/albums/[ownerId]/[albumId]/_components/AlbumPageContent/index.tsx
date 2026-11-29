@@ -3,7 +3,7 @@
 import {useEffect, useMemo, useReducer} from 'react';
 import {notFound, useParams, useRouter} from 'next/navigation';
 import {Box} from '@mui/material';
-import {catalogReducer, catalogThunks, CatalogViewerState, MediaId} from '@/domains/catalog';
+import {catalogReducer, catalogThunks, CatalogViewerState, Media} from '@/domains/catalog';
 import {MediaFavorites, selectMediaFavorites} from '@/domains/catalog/media-favorite';
 import {CatalogViewerPageSelection, catalogViewerPageSelector} from '@/domains/catalog/navigation/selector-catalog-viewer-page';
 import {albumUrl} from '@/domains/catalog/navigation/album-url';
@@ -69,7 +69,7 @@ export function AlbumPageContent({initialState}: AlbumPageContentProps) {
                 onEditDates={thunks.openEditDatesDialog}
                 onDelete={thunks.openDeleteAlbumDialog}
                 onCreateAlbum={thunks.openCreateDialog}
-                onToggleFavorite={thunks.toggleFavorite}
+                onSetFavorite={thunks.setFavorite}
             />
 
             <CreateAlbumModal
@@ -125,7 +125,7 @@ export interface AlbumPageContentViewProps extends CatalogViewerPageSelection {
     onEditDates: () => void;
     onDelete: () => void;
     onCreateAlbum: () => void;
-    onToggleFavorite: (mediaId: MediaId) => void;
+    onSetFavorite: (media: Media, favorite: boolean) => void;
 }
 
 export function AlbumPageContentView({
@@ -144,7 +144,7 @@ export function AlbumPageContentView({
                                          onEditDates,
                                          onDelete,
                                          onCreateAlbum,
-                                         onToggleFavorite,
+                                         onSetFavorite,
                                      }: AlbumPageContentViewProps) {
     if (error) {
         return <ErrorMessage error={error} title="Failed to load the album"/>;
@@ -170,7 +170,7 @@ export function AlbumPageContentView({
                     <NoMedia nextAlbum={nextAlbum} previousAlbum={previousAlbum}/>
                 ) : (
                     <>
-                        <AlbumMediaGrid albumId={displayedAlbum.albumId} medias={medias} favorites={favorites} onToggleFavorite={onToggleFavorite}/>
+                        <AlbumMediaGrid albumId={displayedAlbum.albumId} medias={medias} favorites={favorites} onSetFavorite={onSetFavorite}/>
                         {nextAlbum && (
                             <Box
                                 sx={{

@@ -222,7 +222,7 @@ const actionArgs = {
     onEditDates: fn(),
     onDelete: fn(),
     onCreateAlbum: fn(),
-    onToggleFavorite: fn(),
+    onSetFavorite: fn(),
 };
 
 const meta = {

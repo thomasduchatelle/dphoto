@@ -5,7 +5,7 @@ import PlayCircleOutlineIcon from '@mui/icons-material/PlayCircleOutline';
 import DownloadIcon from '@mui/icons-material/Download';
 import Link from '@/components/Link';
 import {FavoriteStar} from '@/components/FavoriteStar';
-import {AlbumId, Media, MediaId, MediaType} from '@/domains/catalog/language';
+import {AlbumId, Media, MediaType} from '@/domains/catalog/language';
 import {MediaFavorite} from '@/domains/catalog/media-favorite';
 import {photoUrl} from '@/domains/catalog/navigation/photo-url';
 import {toLocaleTimeOfDay} from '@/libs/dates';
@@ -14,10 +14,10 @@ export interface MediaThumbnailProps {
     albumId: AlbumId;
     media: Media;
     favorite: MediaFavorite;
-    onToggleFavorite: (mediaId: MediaId) => void;
+    onSetFavorite: (media: Media, favorite: boolean) => void;
 }
 
-export function MediaThumbnail({albumId, media, favorite, onToggleFavorite}: MediaThumbnailProps) {
+export function MediaThumbnail({albumId, media, favorite, onSetFavorite}: MediaThumbnailProps) {
     const downloadUrl = media.contentPath;
     const downloadName = media.contentPath.split('/').pop() || media.id;
     const hasFavorites = favorite.favoritedByCurrentUser || favorite.otherUsers.length > 0;
@@ -68,7 +68,7 @@ export function MediaThumbnail({albumId, media, favorite, onToggleFavorite}: Med
                 sx={{width: '100%', height: '100%', objectFit: 'cover', display: 'block'}}
             />
             <Box className="MediaThumbnail-star" sx={{position: 'absolute', top: 0, right: 0, p: 0.25}}>
-                <FavoriteStar favorite={favorite} onToggle={() => onToggleFavorite(media.id)}/>
+                <FavoriteStar favorite={favorite} onChange={(favorite) => onSetFavorite(media, favorite)}/>
             </Box>
             {media.type === MediaType.VIDEO && (
                 <Box

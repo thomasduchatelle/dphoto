@@ -51,7 +51,7 @@ export function PhotoViewerClient({initialState, mediaId, closeBehavior}: PhotoV
             favorites={selectMediaFavorites(state)}
             onClose={handleClose}
             onNavigate={handleNavigate}
-            onToggleFavorite={thunks.toggleFavorite}
+            onSetFavorite={thunks.setFavorite}
         />
     );
 }
