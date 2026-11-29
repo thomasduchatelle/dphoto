@@ -13,7 +13,7 @@ Who may *read* a favorite across owners is an **ACL** concern: it is evaluated i
 | Layer   | Component                                       | Responsibility                                                                                       |
 |---------|-------------------------------------------------|------------------------------------------------------------------------------------------------------|
 | Domain  | `pkg/catalog`                                   | Tag value object (parse/normalise), add/remove tag, like/unlike, list medias by tag or by favorite. |
-| ACL     | `pkg/acl/catalogacl`                            | Filter a user's favorites down to the medias they can still view.                                    |
+| ACL     | `pkg/acl/catalogacl`                            | Search medias by tag or favorite, filtering the favorites down to the medias the user can still view. |
 | Adapter | `pkg/catalogadapters/catalogdynamo`             | Persist tags and favorites on the media partition; query them through `MediaByTagIndex`.            |
 | API     | `api/lambdas`                                   | Tag, like, and search endpoints; `tags` / `favoritedBy` on album medias.                             |
 | Web     | `web-nextjs/domains/catalog` + album/tags pages | Like star, tagging mode, Tags page + header nav.                                                     |
@@ -141,8 +141,11 @@ Idempotent, `204`. Allowed to any user who can view the media (`IsAuthorisedToVi
 - `tags=<namespace:value>`: medias of the current user's owner carrying the tag. Another `owner`, or a user without
   owner, gets `[]` until tags can be shared (`specs/2026-12-tag-sharing`).
 - `owner` restricts the result to the medias of this owner.
-- Only a single tag is supported: `400` otherwise. The search concept (ADR-0007) is a list of lists of tags — OR
-  of ANDs — and will be encoded in this same `tags` parameter when needed.
+- Only a single tag is supported: `400` otherwise (a comma, or a repeated `tags` parameter that API Gateway joins
+  with commas, is several tags). The search concept (ADR-0007) is a list of lists of tags — OR of ANDs — and will be
+  encoded in this same `tags` parameter when needed.
+- The authorizer lets any authenticated user through: `catalogacl.SearchMediasCase` only returns the medias the user
+  can view.
 - Replaces `GET /api/v1/owners/{owner}/tags/{tag}/medias`, which is removed.
 
 ### Users details

@@ -255,3 +255,109 @@ func favoriteIndexItems(t *testing.T, dyn *dynamotestutils.DynamodbTestContext) 
 	}
 	return favorites
 }
+
+func TestRepository_FindFavoriteMedias(t *testing.T) {
+	dyn := dynamotestutils.NewTestContext(context.Background(), t)
+
+	natashaAlbum := catalog.NewAlbumIdFromStrings("natasha@romanoff.com", "/2024-03_Budapest")
+	natashaMedia := tagTestMedia(natashaAlbum, "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd", "mar.jpg", time.Date(2024, 3, 2, 10, 0, 0, 0, time.UTC))
+
+	type args struct {
+		userId usermodel.UserId
+	}
+	tests := []struct {
+		name    string
+		before  []map[string]types.AttributeValue
+		args    args
+		want    []*catalog.MediaWithAlbum
+		wantErr assert.ErrorAssertionFunc
+	}{
+		{
+			name: "it should return the medias liked by the user, across owners and albums, newest first, with their album and all their likes",
+			before: slices.Concat(
+				likedMediaContent(tagHolidays, janMedia, pepper),
+				likedMediaContent(tagSummer, julMedia, pepper, peter),
+				likedMediaContent(natashaAlbum, natashaMedia, pepper),
+			),
+			args: args{userId: pepper},
+			want: []*catalog.MediaWithAlbum{
+				likedMediaWithAlbum(tagSummer, julMedia, pepper, peter),
+				likedMediaWithAlbum(natashaAlbum, natashaMedia, pepper),
+				likedMediaWithAlbum(tagHolidays, janMedia, pepper),
+			},
+			wantErr: assert.NoError,
+		},
+		{
+			name: "it should not return the medias liked only by other users",
+			before: slices.Concat(
+				likedMediaContent(tagHolidays, janMedia, peter),
+				likedMediaContent(tagSummer, julMedia, pepper),
+			),
+			args:    args{userId: peter},
+			want:    []*catalog.MediaWithAlbum{likedMediaWithAlbum(tagHolidays, janMedia, peter)},
+			wantErr: assert.NoError,
+		},
+		{
+			name: "it should drop a media no longer liked by the user, when its index item has been left behind",
+			before: slices.Concat(
+				likedMediaContent(tagHolidays, janMedia, pepper),
+				likedMediaContent(tagSummer, julMedia, peter),
+				[]map[string]types.AttributeValue{likeSibling(tagOwner, julMedia, pepper)},
+			),
+			args:    args{userId: pepper},
+			want:    []*catalog.MediaWithAlbum{likedMediaWithAlbum(tagHolidays, janMedia, pepper)},
+			wantErr: assert.NoError,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dyn := dyn.Subtest(t)
+			require.NoError(t, dyn.WithDbContent(dyn.Ctx, tt.before))
+			r := &Repository{client: dyn.Client, table: dyn.Table}
+
+			got, err := r.FindFavoriteMedias(context.Background(), tt.args.userId)
+			if !tt.wantErr(t, err) {
+				return
+			}
+
+			for _, media := range got {
+				slices.Sort(media.FavoritedBy)
+			}
+			assert.Equal(t, tt.want, got)
+		})
+	}
+}
+
+// likedMediaContent is the content of the table for a media of the album liked by the users: its #METADATA row and one
+// FAVORITE# sibling per user.
+func likedMediaContent(albumId catalog.AlbumId, media catalog.CreateMediaRequest, userIds ...usermodel.UserId) []map[string]types.AttributeValue {
+	item, err := marshalMedia(albumId.Owner, &media)
+	if err != nil {
+		panic(err)
+	}
+
+	favoritedBy := make([]string, len(userIds))
+	content := []map[string]types.AttributeValue{item}
+	for i, userId := range userIds {
+		favoritedBy[i] = userId.Value()
+		content = append(content, likeSibling(albumId.Owner, media, userId))
+	}
+	item["FavoritedBy"] = &types.AttributeValueMemberSS{Value: favoritedBy}
+	item["IndexVersion"] = &types.AttributeValueMemberN{Value: "10"}
+	return content
+}
+
+func likeSibling(owner ownermodel.Owner, media catalog.CreateMediaRequest, userId usermodel.UserId) map[string]types.AttributeValue {
+	item, err := marshalFavorite(owner, media.Id, media.Details.DateTime, userId, 1)
+	if err != nil {
+		panic(err)
+	}
+	return item
+}
+
+func likedMediaWithAlbum(albumId catalog.AlbumId, media catalog.CreateMediaRequest, sortedUserIds ...usermodel.UserId) *catalog.MediaWithAlbum {
+	liked := mediaWithAlbum(albumId, media)
+	liked.FavoritedBy = sortedUserIds
+	return liked
+}

@@ -59,26 +59,7 @@ func (a *CatalogAuthorizer) IsAuthorisedToViewMedia(ctx context.Context, current
 		return errors.Wrapf(aclcore.AccessForbiddenError, err.Error())
 	}
 
-	scopes, err := a.HasPermissionPort.FindScopesByIdCtx(
-		ctx,
-		aclcore.ScopeId{
-			Type:          aclcore.MainOwnerScope,
-			GrantedTo:     currentUser.UserId,
-			ResourceOwner: owner,
-		},
-		aclcore.ScopeId{
-			Type:          aclcore.AlbumVisitorScope,
-			GrantedTo:     currentUser.UserId,
-			ResourceOwner: owner,
-			ResourceId:    albumId.FolderName.String(),
-		},
-		aclcore.ScopeId{
-			Type:          aclcore.MediaVisitorScope,
-			GrantedTo:     currentUser.UserId,
-			ResourceOwner: owner,
-			ResourceId:    mediaId.Value(),
-		},
-	)
+	scopes, err := a.HasPermissionPort.FindScopesByIdCtx(ctx, scopesGrantingViewMedia(currentUser.UserId, catalog.AlbumId{Owner: owner, FolderName: albumId.FolderName}, mediaId)...)
 	if err != nil {
 		return err
 	}
@@ -87,6 +68,29 @@ func (a *CatalogAuthorizer) IsAuthorisedToViewMedia(ctx context.Context, current
 	}
 
 	return nil
+}
+
+// scopesGrantingViewMedia are the scopes of which any one grants the user to view the media, when they are not its owner.
+func scopesGrantingViewMedia(userId usermodel.UserId, albumId catalog.AlbumId, mediaId catalog.MediaId) []aclcore.ScopeId {
+	return []aclcore.ScopeId{
+		{
+			Type:          aclcore.MainOwnerScope,
+			GrantedTo:     userId,
+			ResourceOwner: albumId.Owner,
+		},
+		{
+			Type:          aclcore.AlbumVisitorScope,
+			GrantedTo:     userId,
+			ResourceOwner: albumId.Owner,
+			ResourceId:    albumId.FolderName.String(),
+		},
+		{
+			Type:          aclcore.MediaVisitorScope,
+			GrantedTo:     userId,
+			ResourceOwner: albumId.Owner,
+			ResourceId:    mediaId.Value(),
+		},
+	}
 }
 
 func (a *CatalogAuthorizer) CanShareAlbum(ctx context.Context, user usermodel.CurrentUser, albumId catalog.AlbumId) error {

@@ -138,10 +138,48 @@ func (s *MediaTaggingTestSuite) Test60_aUserUnlikesAMedia_andTheOtherLikeIsKept(
 	}, s.favoritedByOfAlbumMedias(ctx, s.tonyAlbum))
 }
 
+func (s *MediaTaggingTestSuite) Test70_aUserFindsTheMediasTheyLiked_acrossOwners() {
+	ctx := context.Background()
+	natashaUserId := usermodel.NewUserId(s.natasha.Value())
+
+	favorites := pkgfactory.FavoriteServiceCase(ctx)
+	s.Require().NoError(favorites.AddFavorite(ctx, s.tony, s.tonyFeb, natashaUserId))
+	s.Require().NoError(favorites.AddFavorite(ctx, s.natasha, s.natashaJan, natashaUserId))
+
+	s.Equal([]catalog.MediaId{s.tonyFeb, s.natashaJan}, s.searchFavorites(ctx, s.natasha), "Natasha finds her likes on her medias and on the medias shared with her, newest first")
+	s.Equal([]catalog.MediaId{s.tonyFeb}, s.searchFavorites(ctx, s.tony), "Tony only finds his own likes")
+}
+
+func (s *MediaTaggingTestSuite) Test80_theLikesOfAMediaNoLongerShared_areHidden_untilItIsSharedAgain() {
+	ctx := context.Background()
+	natashaUserId := usermodel.NewUserId(s.natasha.Value())
+
+	s.Require().NoError(pkgfactory.AclCatalogUnShare(ctx).StopSharingAlbum(s.tonyAlbum, natashaUserId))
+	s.Equal([]catalog.MediaId{s.natashaJan}, s.searchFavorites(ctx, s.natasha), "the like is hidden once the album is no longer shared")
+
+	s.Require().NoError(pkgfactory.AclCatalogShare(ctx).ShareAlbumWith(ctx, s.tonyAlbum, natashaUserId))
+	s.Equal([]catalog.MediaId{s.tonyFeb, s.natashaJan}, s.searchFavorites(ctx, s.natasha), "the like reappears once the album is shared again")
+}
+
 func (s *MediaTaggingTestSuite) searchByTag(ctx context.Context, owner ownermodel.Owner, tag catalog.Tag) []catalog.MediaId {
-	medias, err := pkgfactory.TagServiceCase(ctx).ListMediasByTag(ctx, owner, tag)
+	medias, err := pkgfactory.AclSearchMediasCase(ctx).ListMediasByTag(ctx, ownerUser(owner), tag, nil)
 	s.Require().NoError(err)
 
+	return mediaIds(medias)
+}
+
+func (s *MediaTaggingTestSuite) searchFavorites(ctx context.Context, owner ownermodel.Owner) []catalog.MediaId {
+	medias, err := pkgfactory.AclSearchMediasCase(ctx).ListFavoriteMedias(ctx, ownerUser(owner), nil)
+	s.Require().NoError(err)
+
+	return mediaIds(medias)
+}
+
+func ownerUser(owner ownermodel.Owner) usermodel.CurrentUser {
+	return usermodel.CurrentUser{UserId: usermodel.NewUserId(owner.Value()), Owner: &owner}
+}
+
+func mediaIds(medias []*catalog.MediaWithAlbum) []catalog.MediaId {
 	ids := make([]catalog.MediaId, len(medias))
 	for i, media := range medias {
 		ids[i] = media.Id
