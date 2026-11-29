@@ -37,5 +37,11 @@ A half-open datetime interval `[Start, End)` used to define album boundaries and
 **Cover**:
 A photo featured to represent an album on the album list. An album has a set of up to four covers, and only medias of `MediaType` `IMAGE` can be a cover. _Avoid_: thumbnail, endcap, highlight, preview.
 
+**Tag**:
+A normalised `namespace:value` label (e.g. `people:luke`) carried by a media and owned by the Owner of that media, used to find medias across albums. _Avoid_: label, keyword, category
+
+**Favorite**:
+A like given by a User to a media they can view; a media can be the favorite of several users. It is not a Tag, even if the word `favorite` is reserved among tags to search them. _Avoid_: favourite, star, tag
+
 **CoverOrigin**:
 How a cover came to be part of the set: `RANDOM` (picked automatically) or `CHERRY_PICKED` (chosen by the owner). Re-randomising replaces only `RANDOM` covers; backup fills only empty slots with `RANDOM` covers. _Avoid_: starred, pinned, selected.

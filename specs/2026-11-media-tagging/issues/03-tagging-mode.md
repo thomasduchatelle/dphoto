@@ -8,7 +8,7 @@ Implement the general tagging flow for namespaced tags on the album page, using 
 
 The owner enters tagging mode (e.g. via `t` or a dedicated button) and picks a tag with a type-ahead picker that autocompletes existing tags grouped by namespace, offers recently-used tags as quick-picks, and lets them create a new `namespace:value` tag on the fly. Once a tag is active, a header banner shows it and clicking a media toggles that tag on it. `ESC` or a button exits the mode.
 
-Recently-used tags are client-side only (last 5–10, reset on refresh). Favourite remains its own star gesture and is unaffected.
+Recently-used tags are client-side only (last 5–10, reset on refresh). Tags always have a namespace (`favorite` is reserved): the picker refuses a tag without one. Tagging mode is only offered to the owner of the album. The like star (story 11) is its own gesture and is unaffected.
 
 Wire to the real add-tag / remove-tag endpoints and the autocomplete source for existing tags.
 
@@ -16,7 +16,7 @@ Load the `nextjs` and `ui-components` skills.
 
 ## Dependencies
 
-01, 02.1, 02.2.
+01, 09, 11.
 
 ## Acceptance criteria
 
@@ -28,6 +28,6 @@ Load the `nextjs` and `ui-components` skills.
 
 ## Out of scope
 
-- The favourite/star gesture (already shipped).
+- The like star (story 11).
 - The Tags page and its switcher.
 - Server-side multi-select.

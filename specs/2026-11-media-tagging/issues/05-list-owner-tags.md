@@ -4,7 +4,7 @@ Status: ready
 
 ## Description
 
-Provide a way to enumerate the distinct tags an owner has used, grouped by namespace. The Tags page switcher needs this, and it is not answerable by the `{owner}#{tag}` GSI (which finds medias *of* a tag, not the *set* of tags).
+Provide a way to enumerate the distinct tags an owner has used, grouped by namespace. The Tags page switcher needs this, and it is not answerable by the `TAG#{OWNER}#{TAG}` keys of `MediaByTagIndex` (which find medias *of* a tag, not the *set* of tags). Favorites are not tags and are not listed.
 
 Decide and implement the enumeration strategy per `specs/2026-11-media-tagging/design.md` ("Distinct tags (decision owed)" — registry vs. scan): the likely approach is a per-owner tag-registry item maintained on tag add/remove, so enumeration is a single cheap read. Expose it as the `GET /api/v1/owners/{owner}/tags` endpoint pinned in the design doc's "Client/server interface".
 
@@ -12,7 +12,7 @@ Load the `go`, `expose-rest-api`, and `cdk` skills as relevant.
 
 ## Dependencies
 
-02.1.
+09.
 
 ## Acceptance criteria
 
