@@ -1,6 +1,6 @@
 # 08 — Tags are private to the media owner
 
-Status: ready
+Status: done
 
 ## Description
 

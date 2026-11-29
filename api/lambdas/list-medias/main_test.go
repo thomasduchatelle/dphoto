@@ -2,10 +2,98 @@ package main
 
 import (
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/thomasduchatelle/dphoto/pkg/catalog"
+	"github.com/thomasduchatelle/dphoto/pkg/ownermodel"
 	"github.com/thomasduchatelle/dphoto/pkg/usermodel"
 )
+
+var (
+	albumOwner   = ownermodel.Owner("owner-1")
+	visitorOwner = ownermodel.Owner("owner-2")
+	albumId      = catalog.AlbumId{Owner: albumOwner, FolderName: catalog.NewFolderName("/2024-summer")}
+	mediaTime    = time.Date(2024, 7, 14, 10, 0, 0, 0, time.UTC)
+)
+
+func mustTag(t *testing.T, raw string) catalog.Tag {
+	tag, err := catalog.NewTag(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return tag
+}
+
+func TestConvertMediasForREST(t *testing.T) {
+	taggedMedia := &catalog.MediaMeta{
+		Id:       "media-1",
+		Type:     catalog.MediaTypeImage,
+		Filename: "beach.jpg",
+		Details:  catalog.MediaDetails{DateTime: mediaTime, Make: "Canon", Model: "EOS"},
+		Tags:     []catalog.Tag{mustTag(t, "people:luke"), mustTag(t, "place:tatooine")},
+	}
+
+	type args struct {
+		currentUser usermodel.CurrentUser
+		albumId     catalog.AlbumId
+		medias      []*catalog.MediaMeta
+	}
+	tests := []struct {
+		name string
+		args args
+		want []Media
+	}{
+		{
+			name: "it should return the tags of each media to the owner of the album",
+			args: args{
+				currentUser: usermodel.CurrentUser{UserId: "owner@example.com", Owner: &albumOwner},
+				albumId:     albumId,
+				medias:      []*catalog.MediaMeta{taggedMedia},
+			},
+			want: []Media{
+				{Id: "media-1", Type: "IMAGE", Filename: "beach.jpg", Time: mediaTime, Source: "Canon EOS", Tags: []string{"people:luke", "place:tatooine"}, FavoritedBy: []string{}},
+			},
+		},
+		{
+			name: "it should NOT return the tags to a visitor who has no owner of their own",
+			args: args{
+				currentUser: usermodel.CurrentUser{UserId: "visitor@example.com"},
+				albumId:     albumId,
+				medias:      []*catalog.MediaMeta{taggedMedia},
+			},
+			want: []Media{
+				{Id: "media-1", Type: "IMAGE", Filename: "beach.jpg", Time: mediaTime, Source: "Canon EOS", FavoritedBy: []string{}},
+			},
+		},
+		{
+			name: "it should NOT return the tags to a visitor who is the owner of other medias",
+			args: args{
+				currentUser: usermodel.CurrentUser{UserId: "other-owner@example.com", Owner: &visitorOwner},
+				albumId:     albumId,
+				medias:      []*catalog.MediaMeta{taggedMedia},
+			},
+			want: []Media{
+				{Id: "media-1", Type: "IMAGE", Filename: "beach.jpg", Time: mediaTime, Source: "Canon EOS", FavoritedBy: []string{}},
+			},
+		},
+		{
+			name: "it should return an empty slice when the album has no media",
+			args: args{
+				currentUser: usermodel.CurrentUser{UserId: "owner@example.com", Owner: &albumOwner},
+				albumId:     albumId,
+				medias:      nil,
+			},
+			want: []Media{},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, convertMediasForREST(tt.args.currentUser, tt.args.albumId, tt.args.medias))
+		})
+	}
+}
 
 func TestSplitFavorites(t *testing.T) {
 	tony := usermodel.UserId("tony@stark.com")

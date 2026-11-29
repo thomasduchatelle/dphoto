@@ -15,14 +15,14 @@ import (
 )
 
 type Media struct {
-	Id          string    `json:"id"`          // Id is an encoded version of the business id of the media
-	Type        string    `json:"type"`        // Type is PHOTO or VIDEO
-	Filename    string    `json:"filename"`    // Filename is user-friendly and have the right extension
-	Time        time.Time `json:"time"`        // Time is the datetime at which the media has been taken
-	Source      string    `json:"source"`      // Source is the camera that capture the media, taken from the file metadata
-	Tags        []string  `json:"tags"`        // Tags are the normalised tag strings attached to the media
-	Favorited   bool      `json:"favorited"`   // Favorited is true when the current user liked the media
-	FavoritedBy []string  `json:"favoritedBy"` // FavoritedBy are the ids of the other users who liked the media
+	Id          string    `json:"id"`             // Id is an encoded version of the business id of the media
+	Type        string    `json:"type"`           // Type is PHOTO or VIDEO
+	Filename    string    `json:"filename"`       // Filename is user-friendly and have the right extension
+	Time        time.Time `json:"time"`           // Time is the datetime at which the media has been taken
+	Source      string    `json:"source"`         // Source is the camera that capture the media, taken from the file metadata
+	Tags        []string  `json:"tags,omitempty"` // Tags are the normalised tag strings attached to the media, only returned to the owner (ADR-0007)
+	Favorited   bool      `json:"favorited"`      // Favorited is true when the current user liked the media
+	FavoritedBy []string  `json:"favoritedBy"`    // FavoritedBy are the ids of the other users who liked the media
 }
 
 func Handler(request events.APIGatewayV2HTTPRequest) (common.Response, error) {
@@ -47,7 +47,13 @@ func Handler(request events.APIGatewayV2HTTPRequest) (common.Response, error) {
 		return common.InternalError(err)
 	}
 
-	resp := make([]Media, len(medias), len(medias))
+	return common.Ok(convertMediasForREST(currentUser, albumId, medias))
+}
+
+func convertMediasForREST(currentUser usermodel.CurrentUser, albumId catalog.AlbumId, medias []*catalog.MediaMeta) []Media {
+	isOwner := currentUser.Owner != nil && *currentUser.Owner == albumId.Owner
+
+	resp := make([]Media, len(medias))
 	for i, media := range medias {
 		favorited, favoritedByOthers := splitFavorites(currentUser.UserId, media.FavoritedBy)
 		resp[i] = Media{
@@ -56,13 +62,15 @@ func Handler(request events.APIGatewayV2HTTPRequest) (common.Response, error) {
 			Filename:    media.Filename,
 			Time:        media.Details.DateTime,
 			Source:      strings.Join([]string{media.Details.Make, media.Details.Model}, " "),
-			Tags:        tagStrings(media.Tags),
 			Favorited:   favorited,
 			FavoritedBy: favoritedByOthers,
 		}
+		if isOwner {
+			resp[i].Tags = tagStrings(media.Tags)
+		}
 	}
 
-	return common.Ok(resp)
+	return resp
 }
 
 func tagStrings(tags []catalog.Tag) []string {
