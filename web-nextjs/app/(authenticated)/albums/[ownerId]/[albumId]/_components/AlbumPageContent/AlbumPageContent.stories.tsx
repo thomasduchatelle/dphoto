@@ -4,12 +4,10 @@ import {Box} from '@mui/material';
 import {AlbumPageContentView} from './index';
 import AppLayout from '@/components/AppLayout';
 import {CatalogViewerState, MediaType, MediaWithinADay, UserDetails} from '@/domains/catalog/language';
-import {selectMediaFavorites} from '@/domains/catalog/media-favorite';
 import {catalogViewerPageSelector} from '@/domains/catalog/navigation/selector-catalog-viewer-page';
-import {loadedStateWithTwoAlbums, myselfUser, sampleAlbums, someMediasByDays,} from '@/domains/catalog/tests/test-helper-state';
+import {loadedStateWithTwoAlbums, sampleAlbums, someMediasByDays,} from '@/domains/catalog/tests/test-helper-state';
 
 const astroBot = sampleAlbums[1].albumId;
-const myself: UserDetails = {name: myselfUser.name, email: myselfUser.email, picture: myselfUser.picture};
 const blackWidow: UserDetails = {name: 'Black Widow', email: 'blackwidow@avenger.com', picture: '/static/black-widow-profile.jpg'};
 const hulk: UserDetails = {name: 'Hulk', email: 'hulk@avenger.com', picture: '/static/hulk-profile.webp'};
 
@@ -27,6 +25,7 @@ const multiDayMedias: MediaWithinADay[] = [
                 thumbnailUrl: '/thumbnails/clair-obscur-1.jpg',
                 source: '',
                 tags: [],
+                favorited: false,
                 favoritedBy: [],
             },
             {
@@ -39,6 +38,7 @@ const multiDayMedias: MediaWithinADay[] = [
                 thumbnailUrl: '/thumbnails/clair-obscur-2.jpg',
                 source: '',
                 tags: [],
+                favorited: false,
                 favoritedBy: [],
             },
             {
@@ -51,6 +51,7 @@ const multiDayMedias: MediaWithinADay[] = [
                 thumbnailUrl: '/video-placeholder.png',
                 source: '',
                 tags: [],
+                favorited: false,
                 favoritedBy: [],
             },
             {
@@ -63,6 +64,7 @@ const multiDayMedias: MediaWithinADay[] = [
                 thumbnailUrl: '/thumbnails/clair-obscur-4.jpg',
                 source: '',
                 tags: [],
+                favorited: false,
                 favoritedBy: [],
             },
             {
@@ -75,6 +77,7 @@ const multiDayMedias: MediaWithinADay[] = [
                 thumbnailUrl: '/thumbnails/astro-bot-01.jpg',
                 source: '',
                 tags: [],
+                favorited: false,
                 favoritedBy: [],
             },
             {
@@ -87,6 +90,7 @@ const multiDayMedias: MediaWithinADay[] = [
                 thumbnailUrl: '/thumbnails/astro-bot-02.jpg',
                 source: '',
                 tags: [],
+                favorited: false,
                 favoritedBy: [],
             },
         ],
@@ -104,6 +108,7 @@ const multiDayMedias: MediaWithinADay[] = [
                 thumbnailUrl: '/thumbnails/the-witcher-3-01.jpg',
                 source: '',
                 tags: [],
+                favorited: false,
                 favoritedBy: [],
             },
             {
@@ -116,6 +121,7 @@ const multiDayMedias: MediaWithinADay[] = [
                 thumbnailUrl: '/thumbnails/the-witcher-3-02.jpg',
                 source: '',
                 tags: [],
+                favorited: false,
                 favoritedBy: [],
             },
             {
@@ -128,6 +134,7 @@ const multiDayMedias: MediaWithinADay[] = [
                 thumbnailUrl: '/video-placeholder.png',
                 source: '',
                 tags: [],
+                favorited: false,
                 favoritedBy: [],
             },
             {
@@ -140,6 +147,7 @@ const multiDayMedias: MediaWithinADay[] = [
                 thumbnailUrl: '/thumbnails/death-stranding-1-01.jpg',
                 source: '',
                 tags: [],
+                favorited: false,
                 favoritedBy: [],
             },
             {
@@ -152,6 +160,7 @@ const multiDayMedias: MediaWithinADay[] = [
                 thumbnailUrl: '/thumbnails/death-stranding-1-02.jpg',
                 source: '',
                 tags: [],
+                favorited: false,
                 favoritedBy: [],
             },
         ],
@@ -169,6 +178,7 @@ const multiDayMedias: MediaWithinADay[] = [
                 thumbnailUrl: '/thumbnails/death-stranding-2-01.jpg',
                 source: '',
                 tags: [],
+                favorited: false,
                 favoritedBy: [],
             },
             {
@@ -181,6 +191,7 @@ const multiDayMedias: MediaWithinADay[] = [
                 thumbnailUrl: '/thumbnails/death-stranding-1-03.jpg',
                 source: '',
                 tags: [],
+                favorited: false,
                 favoritedBy: [],
             },
             {
@@ -193,6 +204,7 @@ const multiDayMedias: MediaWithinADay[] = [
                 thumbnailUrl: '/thumbnails/death-stranding-1-04.jpg',
                 source: '',
                 tags: [],
+                favorited: false,
                 favoritedBy: [],
             },
         ],
@@ -207,15 +219,9 @@ const baseState: CatalogViewerState = {
     medias: multiDayMedias,
 };
 
-const pageArgs = (state: CatalogViewerState) => ({
-    ...catalogViewerPageSelector(state),
-    favorites: selectMediaFavorites(state),
-});
-
-const baseSelection = pageArgs(baseState);
+const baseSelection = catalogViewerPageSelector(baseState);
 
 const actionArgs = {
-    isOwner: true,
     onPlay: fn(),
     onShare: fn(),
     onRename: fn(),
@@ -252,14 +258,14 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 
 export const PreviousAlbum: Story = {
-    args: pageArgs({
+    args: catalogViewerPageSelector({
         ...baseState,
         mediasLoadedFromAlbumId: sampleAlbums[0].albumId,
     }),
 };
 
 export const NextAlbum: Story = {
-    args: pageArgs({
+    args: catalogViewerPageSelector({
         ...baseState,
         mediasLoadedFromAlbumId: sampleAlbums[2].albumId,
         medias: someMediasByDays.map(d => ({
@@ -280,7 +286,7 @@ export const ScrolledUp: Story = {
 };
 
 export const SingleAlbum: Story = {
-    args: pageArgs({
+    args: catalogViewerPageSelector({
         ...loadedStateWithTwoAlbums,
         allAlbums: [sampleAlbums[0]],
         albums: [sampleAlbums[0]],
@@ -290,14 +296,14 @@ export const SingleAlbum: Story = {
 };
 
 export const NoMedias: Story = {
-    args: pageArgs({
+    args: catalogViewerPageSelector({
         ...baseState,
         medias: [],
     }),
 };
 
 export const NoMediasNextOnly: Story = {
-    args: pageArgs({
+    args: catalogViewerPageSelector({
         ...baseState,
         mediasLoadedFromAlbumId: sampleAlbums[sampleAlbums.length - 1].albumId,
         medias: [],
@@ -305,7 +311,7 @@ export const NoMediasNextOnly: Story = {
 };
 
 export const NoMediasPreviousOnly: Story = {
-    args: pageArgs({
+    args: catalogViewerPageSelector({
         ...baseState,
         mediasLoadedFromAlbumId: sampleAlbums[0].albumId,
         medias: [],
@@ -313,7 +319,7 @@ export const NoMediasPreviousOnly: Story = {
 };
 
 export const NoMediasAlone: Story = {
-    args: pageArgs({
+    args: catalogViewerPageSelector({
         ...loadedStateWithTwoAlbums,
         allAlbums: [sampleAlbums[0]],
         albums: [sampleAlbums[0]],
@@ -331,12 +337,12 @@ export const WithError: Story = {
 
 export const Viewer: Story = {
     args: {
-        isOwner: false,
+        displayedAlbumIsOwned: false,
     },
 };
 
 export const OverlayVisible: Story = {
-    args: pageArgs({
+    args: catalogViewerPageSelector({
         ...baseState,
         medias: [
             {
@@ -365,9 +371,9 @@ const favoritesState: CatalogViewerState = {
         {
             day: new Date(2025, 3, 25),
             medias: [
-                {...multiDayMedias[0].medias[0], favoritedBy: [myself]},
+                {...multiDayMedias[0].medias[0], favorited: true},
                 {...multiDayMedias[0].medias[1], favoritedBy: [blackWidow, hulk]},
-                {...multiDayMedias[0].medias[2], favoritedBy: [hulk, myself]},
+                {...multiDayMedias[0].medias[2], favorited: true, favoritedBy: [hulk]},
                 multiDayMedias[0].medias[3],
             ],
         },
@@ -375,12 +381,12 @@ const favoritesState: CatalogViewerState = {
 };
 
 export const Favorites: Story = {
-    args: pageArgs(favoritesState),
+    args: catalogViewerPageSelector(favoritesState),
 };
 
 export const VisitorFavorites: Story = {
     args: {
-        ...pageArgs(favoritesState),
-        isOwner: false,
+        ...catalogViewerPageSelector(favoritesState),
+        displayedAlbumIsOwned: false,
     },
 };

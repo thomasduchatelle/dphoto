@@ -86,6 +86,7 @@ Under `/api/v1`, authorisation handled by the authorizer. `{tag}` is the normali
   "tags": [
     "people:luke"
   ],
+  "favorited": true,
   "favoritedBy": [
     "alice@example.com",
     "bob@example.com"
@@ -94,7 +95,8 @@ Under `/api/v1`, authorisation handled by the authorizer. `{tag}` is the normali
 ```
 
 - `tags` is only present when the current user is the owner of the media (omitted otherwise).
-- `favoritedBy` lists the `UserId` (email) of every user who liked the media, returned to anyone who can view it.
+- `favorited` is `true` when the current user liked the media; `favoritedBy` lists the `UserId` (email) of the
+  **other** users who liked it. Both are returned to anyone who can view the media.
 
 ### Medias of an album
 
@@ -126,6 +128,7 @@ Idempotent, `204`. Allowed to any user who can view the media (`IsAuthorisedToVi
       "owner": "...",
       "folderName": "/2024-01_Holiday"
     },
+    "favorited": true,
     "favoritedBy": [
       "alice@example.com"
     ]
@@ -164,11 +167,9 @@ The structure of the tags as an object is to future-proof the model.
 
 ## Web
 
-- `Media` (`web-nextjs/domains/catalog/language`) carries its `albumId`, its `tags`, and `favoritedBy` as
-  `UserDetails[]`: the adapter resolves the likers' details with `GET /users?emails=` (like `fetchAlbums` does for
-  `sharedWith`), falling back to the email when unknown.
-- `CurrentUserInsight` carries the current user's `email` and `name` (read from the ID token in
-  `libs/security/session-service.ts`), to know whether the user liked a media and to add their like optimistically.
+- `Media` (`web-nextjs/domains/catalog/language`) carries its `albumId`, its `tags`, `favorited` (liked by the
+  current user), and `favoritedBy` as `UserDetails[]` (the other users): the adapter resolves the likers' details
+  with `GET /users?emails=` (like `fetchAlbums` does for `sharedWith`), falling back to the email when unknown.
 - The like actions and thunks are shared by every page holding medias (album page, Tags page): the actions work on
   any state with `medias: MediaWithinADay[]`, the thunk implementation is shared, each page has its own thunk
   declaration.
@@ -179,8 +180,9 @@ The structure of the tags as an object is to future-proof the model.
 Two distinct gestures, so the common case stays one click and the general case stays fast:
 
 - **Favorite (like)**: a star on each media in the album grid and in the viewer, for every user who can view it;
-  one click toggles the current user's like. Filled when the current user liked it; the count of likes from other
-  users is displayed next to it, their names and avatars on hover (desktop only). Independent of tagging mode.
+  one click toggles the current user's like. Filled when the current user liked it; as soon as another user liked
+  it, a badge shows the total count of likes (the current user included), and their names and avatars on hover
+  (desktop only). Independent of tagging mode.
 - **Tagging mode** (owner only): entered via `t` or a button, a type-ahead picker selects one active tag
   (autocomplete existing, create-on-the-fly, recently-used client-side quick-picks). While active, a header banner
   shows the tag and clicking a media toggles that tag on it ("paint" model). `ESC` or a button exits.

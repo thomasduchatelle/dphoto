@@ -1,6 +1,6 @@
 import {Action} from "@/libs/daction";
 import {ThunkDeclaration} from "@/libs/dthunks";
-import {CatalogViewerState, CurrentUserInsight, Media, MediaId, Owner} from "../language";
+import {CatalogViewerState, Media, MediaId, Owner} from "../language";
 import {CatalogDispatch} from "../common/catalog-dispatch";
 import {FavoritableMediasState} from "./favoritable-medias-state";
 import {mediaFavorited, MediaFavoritedPayload} from "./action-mediaFavorited";
@@ -23,12 +23,11 @@ export type SetFavoriteThunk = (media: FavoritableMedia, favorite: boolean) => P
 export async function setFavoriteThunk<TState extends FavoritableMediasState>(
     dispatch: (action: MediaFavoriteAction<TState>) => void,
     port: SetFavoritePort,
-    currentUser: CurrentUserInsight,
     {albumId: {owner}, id: mediaId}: FavoritableMedia,
     favorite: boolean,
 ): Promise<void> {
-    const favorited = mediaFavorited<TState>({mediaId, user: {name: currentUser.name, email: currentUser.email, picture: currentUser.picture}});
-    const unfavorited = mediaUnfavorited<TState>({mediaId, email: currentUser.email});
+    const favorited = mediaFavorited<TState>({mediaId});
+    const unfavorited = mediaUnfavorited<TState>({mediaId});
 
     dispatch(favorite ? favorited : unfavorited);
     try {
@@ -44,12 +43,12 @@ export async function setFavoriteThunk<TState extends FavoritableMediasState>(
 
 export const setFavoriteDeclaration: ThunkDeclaration<
     CatalogViewerState,
-    { currentUser: CurrentUserInsight },
+    Record<string, never>,
     SetFavoriteThunk,
     CatalogDispatch & { adapter: SetFavoritePort }
 > = {
-    selector: ({currentUser}: CatalogViewerState) => ({currentUser}),
-    factory: ({dispatch, adapter, partialState: {currentUser}}) => {
-        return (media: FavoritableMedia, favorite: boolean) => setFavoriteThunk<CatalogViewerState>(dispatch, adapter, currentUser, media, favorite);
+    selector: () => ({}),
+    factory: ({dispatch, adapter}) => {
+        return (media: FavoritableMedia, favorite: boolean) => setFavoriteThunk<CatalogViewerState>(dispatch, adapter, media, favorite);
     },
 };

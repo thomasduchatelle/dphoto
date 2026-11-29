@@ -19,7 +19,8 @@ const meta = {
         </AppBackground>
     )],
     args: {
-        favorite: {favoritedByCurrentUser: false, otherUsers: []},
+        favorited: false,
+        favoritedBy: [],
         onChange: fn(),
     },
 } satisfies Meta<typeof FavoriteStar>;
@@ -31,33 +32,35 @@ export const Default: Story = {};
 
 export const FavoritedByMe: Story = {
     args: {
-        favorite: {favoritedByCurrentUser: true, otherUsers: []},
+        favorited: true,
     },
 };
 
 export const FavoritedByOthers: Story = {
     args: {
-        favorite: {favoritedByCurrentUser: false, otherUsers: [blackWidow, hulk]},
+        favoritedBy: [blackWidow, hulk],
     },
 };
 
 export const FavoritedByMeAndOthers: Story = {
     args: {
-        favorite: {favoritedByCurrentUser: true, otherUsers: [blackWidow, hulk, steveRogers]},
+        favorited: true,
+        favoritedBy: [blackWidow, hulk, steveRogers],
     },
 };
 
 export const OthersRevealedOnHover: Story = {
     args: FavoritedByMeAndOthers.args,
     play: async ({canvasElement}) => {
-        await userEvent.hover(within(canvasElement).getByLabelText('Favorited by 3 other users'));
+        await userEvent.hover(within(canvasElement).getByRole('button', {name: 'Remove from favorites'}));
         await within(canvasElement.ownerDocument.body).findByText('Steve Rogers');
     },
 };
 
 export const Large: Story = {
     args: {
-        favorite: {favoritedByCurrentUser: true, otherUsers: [blackWidow]},
+        favorited: true,
+        favoritedBy: [blackWidow],
         size: 'large',
     },
 };

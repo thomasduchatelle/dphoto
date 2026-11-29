@@ -2,11 +2,8 @@ import type {Meta, StoryObj} from '@storybook/nextjs-vite';
 import {fn} from 'storybook/test';
 import {FullScreenMediaViewer} from './index';
 import {AlbumId, Media, MediaType, UserDetails} from '@/domains/catalog/language';
-import {selectMediaFavorites} from '@/domains/catalog/media-favorite';
-import {myselfUser} from '@/domains/catalog/tests/test-helper-state';
 
 const albumId: AlbumId = {owner: 'sandfall', folderName: 'clair-obscur'};
-const myself: UserDetails = {name: myselfUser.name, email: myselfUser.email, picture: myselfUser.picture};
 const blackWidow: UserDetails = {name: 'Black Widow', email: 'blackwidow@avenger.com', picture: '/static/black-widow-profile.jpg'};
 const hulk: UserDetails = {name: 'Hulk', email: 'hulk@avenger.com', picture: '/static/hulk-profile.webp'};
 
@@ -21,6 +18,7 @@ const sampleMedias: Media[] = [
         thumbnailUrl: '/thumbnails/clair-obscur-1.jpg',
         source: '',
         tags: [],
+        favorited: false,
         favoritedBy: [],
     },
     {
@@ -33,7 +31,8 @@ const sampleMedias: Media[] = [
         thumbnailUrl: '/thumbnails/clair-obscur-2.jpg',
         source: '',
         tags: [],
-        favoritedBy: [myself],
+        favorited: true,
+        favoritedBy: [],
     },
     {
         id: 'media-3',
@@ -45,16 +44,10 @@ const sampleMedias: Media[] = [
         thumbnailUrl: '/thumbnails/clair-obscur-3.jpg',
         source: '',
         tags: [],
+        favorited: false,
         favoritedBy: [],
     },
 ];
-
-function mediasWithFavorites(medias: Media[]) {
-    return {
-        medias,
-        favorites: selectMediaFavorites({currentUser: myselfUser, medias: [{day: new Date(2025, 3, 24), medias}]}),
-    };
-}
 
 const meta = {
     title: 'catalog/FullScreenMediaViewer',
@@ -63,7 +56,7 @@ const meta = {
         layout: 'fullscreen',
     },
     args: {
-        ...mediasWithFavorites(sampleMedias),
+        medias: sampleMedias,
         displayedIndex: 0,
         onClose: fn(),
         onNavigate: fn(),
@@ -85,13 +78,13 @@ export const FavoritedByMe: Story = {
 export const FavoritedByMeAndOthers: Story = {
     args: {
         displayedIndex: 1,
-        ...mediasWithFavorites([sampleMedias[0], {...sampleMedias[1], favoritedBy: [myself, blackWidow, hulk]}, sampleMedias[2]]),
+        medias: [sampleMedias[0], {...sampleMedias[1], favoritedBy: [blackWidow, hulk]}, sampleMedias[2]],
     },
 };
 
 export const FavoritedByOthers: Story = {
     args: {
-        ...mediasWithFavorites([{...sampleMedias[0], favoritedBy: [blackWidow, hulk]}, sampleMedias[1], sampleMedias[2]]),
+        medias: [{...sampleMedias[0], favoritedBy: [blackWidow, hulk]}, sampleMedias[1], sampleMedias[2]],
     },
 };
 
@@ -126,6 +119,7 @@ export const WithVideo: Story = {
                 thumbnailUrl: '/video-placeholder.png',
                 source: '',
                 tags: [],
+                favorited: false,
                 favoritedBy: [],
             },
             ...sampleMedias,
@@ -147,6 +141,7 @@ export const BrokenImage: Story = {
                 thumbnailUrl: '/thumbnails/this-media-does-not-exist.jpg',
                 source: '',
                 tags: [],
+                favorited: false,
                 favoritedBy: [],
             },
         ]),

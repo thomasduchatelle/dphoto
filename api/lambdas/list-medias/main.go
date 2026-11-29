@@ -21,7 +21,8 @@ type Media struct {
 	Time        time.Time `json:"time"`        // Time is the datetime at which the media has been taken
 	Source      string    `json:"source"`      // Source is the camera that capture the media, taken from the file metadata
 	Tags        []string  `json:"tags"`        // Tags are the normalised tag strings attached to the media
-	FavoritedBy []string  `json:"favoritedBy"` // FavoritedBy are the ids of the users who liked the media
+	Favorited   bool      `json:"favorited"`   // Favorited is true when the current user liked the media
+	FavoritedBy []string  `json:"favoritedBy"` // FavoritedBy are the ids of the other users who liked the media
 }
 
 func Handler(request events.APIGatewayV2HTTPRequest) (common.Response, error) {
@@ -32,7 +33,7 @@ func Handler(request events.APIGatewayV2HTTPRequest) (common.Response, error) {
 	albumId := catalog.NewAlbumIdFromStrings(owner, folderName)
 
 	// Extract user from authorizer context (already authenticated and authorized by Lambda Authorizer)
-	_, err := common.GetCurrentUserFromContext(&request)
+	currentUser, err := common.GetCurrentUserFromContext(&request)
 	if err != nil {
 		return common.UnauthorizedResponse(err.Error())
 	}
@@ -48,6 +49,7 @@ func Handler(request events.APIGatewayV2HTTPRequest) (common.Response, error) {
 
 	resp := make([]Media, len(medias), len(medias))
 	for i, media := range medias {
+		favorited, favoritedByOthers := splitFavorites(currentUser.UserId, media.FavoritedBy)
 		resp[i] = Media{
 			Id:          string(media.Id),
 			Type:        string(media.Type),
@@ -55,7 +57,8 @@ func Handler(request events.APIGatewayV2HTTPRequest) (common.Response, error) {
 			Time:        media.Details.DateTime,
 			Source:      strings.Join([]string{media.Details.Make, media.Details.Model}, " "),
 			Tags:        tagStrings(media.Tags),
-			FavoritedBy: favoritedBy(media.FavoritedBy),
+			Favorited:   favorited,
+			FavoritedBy: favoritedByOthers,
 		}
 	}
 
@@ -70,12 +73,16 @@ func tagStrings(tags []catalog.Tag) []string {
 	return result
 }
 
-func favoritedBy(userIds []usermodel.UserId) []string {
-	result := make([]string, 0, len(userIds))
-	for _, userId := range userIds {
-		result = append(result, userId.Value())
+func splitFavorites(currentUserId usermodel.UserId, favoritedBy []usermodel.UserId) (favorited bool, others []string) {
+	others = make([]string, 0, len(favoritedBy))
+	for _, userId := range favoritedBy {
+		if userId == currentUserId {
+			favorited = true
+		} else {
+			others = append(others, userId.Value())
+		}
 	}
-	return result
+	return favorited, others
 }
 
 func main() {

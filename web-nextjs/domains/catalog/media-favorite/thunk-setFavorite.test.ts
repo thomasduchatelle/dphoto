@@ -2,8 +2,8 @@ import {FavoritableMedia, MediaFavoriteAction, setFavoriteThunk, SetFavoritePort
 import {mediaFavorited} from "./action-mediaFavorited";
 import {mediaUnfavorited} from "./action-mediaUnfavorited";
 import {FavoritableMediasState} from "./favoritable-medias-state";
-import {MediaId, Owner, UserDetails} from "../language";
-import {myselfUser, someMediasByDays, twoAlbums} from "../tests/test-helper-state";
+import {MediaId, Owner} from "../language";
+import {someMediasByDays, twoAlbums} from "../tests/test-helper-state";
 
 class FakeSetFavoritePort implements SetFavoritePort {
     public favorites: Array<{ owner: Owner, mediaId: MediaId }> = [];
@@ -26,7 +26,6 @@ class FakeSetFavoritePort implements SetFavoritePort {
     }
 }
 
-const myselfDetails: UserDetails = {name: myselfUser.name, email: myselfUser.email, picture: myselfUser.picture};
 const herselfAlbumId = twoAlbums[1].albumId;
 const mediaOfHerself: FavoritableMedia = {albumId: herselfAlbumId, id: someMediasByDays[0].medias[0].id};
 
@@ -35,9 +34,9 @@ describe("thunk:setFavoriteThunk", () => {
         const port = new FakeSetFavoritePort();
         const dispatched: MediaFavoriteAction<FavoritableMediasState>[] = [];
 
-        await setFavoriteThunk(dispatched.push.bind(dispatched), port, myselfUser, mediaOfHerself, true);
+        await setFavoriteThunk(dispatched.push.bind(dispatched), port, mediaOfHerself, true);
 
-        expect(dispatched).toEqual([mediaFavorited({mediaId: mediaOfHerself.id, user: myselfDetails})]);
+        expect(dispatched).toEqual([mediaFavorited({mediaId: mediaOfHerself.id})]);
         expect(port.favorites).toEqual([{owner: herselfAlbumId.owner, mediaId: mediaOfHerself.id}]);
     });
 
@@ -45,11 +44,11 @@ describe("thunk:setFavoriteThunk", () => {
         const port = new FakeSetFavoritePort(true);
         const dispatched: MediaFavoriteAction<FavoritableMediasState>[] = [];
 
-        await setFavoriteThunk(dispatched.push.bind(dispatched), port, myselfUser, mediaOfHerself, true);
+        await setFavoriteThunk(dispatched.push.bind(dispatched), port, mediaOfHerself, true);
 
         expect(dispatched).toEqual([
-            mediaFavorited({mediaId: mediaOfHerself.id, user: myselfDetails}),
-            mediaUnfavorited({mediaId: mediaOfHerself.id, email: myselfUser.email}),
+            mediaFavorited({mediaId: mediaOfHerself.id}),
+            mediaUnfavorited({mediaId: mediaOfHerself.id}),
         ]);
     });
 
@@ -58,9 +57,9 @@ describe("thunk:setFavoriteThunk", () => {
         port.favorites = [{owner: herselfAlbumId.owner, mediaId: mediaOfHerself.id}];
         const dispatched: MediaFavoriteAction<FavoritableMediasState>[] = [];
 
-        await setFavoriteThunk(dispatched.push.bind(dispatched), port, myselfUser, mediaOfHerself, false);
+        await setFavoriteThunk(dispatched.push.bind(dispatched), port, mediaOfHerself, false);
 
-        expect(dispatched).toEqual([mediaUnfavorited({mediaId: mediaOfHerself.id, email: myselfUser.email})]);
+        expect(dispatched).toEqual([mediaUnfavorited({mediaId: mediaOfHerself.id})]);
         expect(port.favorites).toEqual([]);
     });
 
@@ -68,11 +67,11 @@ describe("thunk:setFavoriteThunk", () => {
         const port = new FakeSetFavoritePort(true);
         const dispatched: MediaFavoriteAction<FavoritableMediasState>[] = [];
 
-        await setFavoriteThunk(dispatched.push.bind(dispatched), port, myselfUser, mediaOfHerself, false);
+        await setFavoriteThunk(dispatched.push.bind(dispatched), port, mediaOfHerself, false);
 
         expect(dispatched).toEqual([
-            mediaUnfavorited({mediaId: mediaOfHerself.id, email: myselfUser.email}),
-            mediaFavorited({mediaId: mediaOfHerself.id, user: myselfDetails}),
+            mediaUnfavorited({mediaId: mediaOfHerself.id}),
+            mediaFavorited({mediaId: mediaOfHerself.id}),
         ]);
     });
 });

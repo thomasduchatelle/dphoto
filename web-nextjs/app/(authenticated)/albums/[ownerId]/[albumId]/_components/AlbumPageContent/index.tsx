@@ -4,10 +4,8 @@ import {useEffect, useMemo, useReducer} from 'react';
 import {notFound, useParams, useRouter} from 'next/navigation';
 import {Box} from '@mui/material';
 import {catalogReducer, catalogThunks, CatalogViewerState, Media} from '@/domains/catalog';
-import {MediaFavorites, selectMediaFavorites} from '@/domains/catalog/media-favorite';
 import {CatalogViewerPageSelection, catalogViewerPageSelector} from '@/domains/catalog/navigation/selector-catalog-viewer-page';
 import {albumUrl} from '@/domains/catalog/navigation/album-url';
-import {displayedAlbumSelector} from '@/domains/catalog/language/selector-displayedAlbum';
 import {createDialogSelector} from '@/domains/catalog/album-create';
 import {deleteDialogSelector} from '@/domains/catalog/album-delete/selector-deleteDialogSelector';
 import {editDatesDialogSelector} from '@/domains/catalog/album-edit-dates/selector-editDatesDialogSelector';
@@ -61,8 +59,6 @@ export function AlbumPageContent({initialState}: AlbumPageContentProps) {
         <>
             <AlbumPageContentView
                 {...selection}
-                isOwner={displayedAlbumSelector(state).displayedAlbumIdIsOwned}
-                favorites={selectMediaFavorites(state)}
                 onPlay={firstMediaHref ? () => router.push(firstMediaHref) : undefined}
                 onShare={() => displayedAlbumId && thunks.openSharingModal(displayedAlbumId)}
                 onRename={thunks.openEditNameDialog}
@@ -117,8 +113,6 @@ export function AlbumPageContent({initialState}: AlbumPageContentProps) {
 }
 
 export interface AlbumPageContentViewProps extends CatalogViewerPageSelection {
-    isOwner: boolean;
-    favorites: MediaFavorites;
     onPlay: (() => void) | undefined;
     onShare: () => void;
     onRename: () => void;
@@ -136,8 +130,7 @@ export function AlbumPageContentView({
                                          previousAlbum,
                                          nextAlbum,
                                          error,
-                                         isOwner,
-                                         favorites,
+                                         displayedAlbumIsOwned,
                                          onPlay,
                                          onShare,
                                          onRename,
@@ -157,7 +150,7 @@ export function AlbumPageContentView({
             <Box sx={{flex: 1, minWidth: 0}}>
                 <AlbumHeader
                     album={displayedAlbum}
-                    isOwner={isOwner}
+                    isOwner={displayedAlbumIsOwned}
                     playHref={firstMediaHref}
                     onShare={onShare}
                     onRename={onRename}
@@ -170,7 +163,7 @@ export function AlbumPageContentView({
                     <NoMedia nextAlbum={nextAlbum} previousAlbum={previousAlbum}/>
                 ) : (
                     <>
-                        <AlbumMediaGrid albumId={displayedAlbum.albumId} medias={medias} favorites={favorites} onSetFavorite={onSetFavorite}/>
+                        <AlbumMediaGrid albumId={displayedAlbum.albumId} medias={medias} onSetFavorite={onSetFavorite}/>
                         {nextAlbum && (
                             <Box
                                 sx={{
@@ -190,7 +183,7 @@ export function AlbumPageContentView({
 
             <PreviousAlbumBanner album={previousAlbum}/>
             <AlbumActionsFab
-                isOwner={isOwner}
+                isOwner={displayedAlbumIsOwned}
                 onPlay={onPlay}
                 onShare={onShare}
                 onRename={onRename}

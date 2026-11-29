@@ -5,8 +5,6 @@ export type {FavoritableMedia, MediaFavoriteAction, SetFavoritePort, SetFavorite
 export {setFavoriteThunk} from "./thunk-setFavorite";
 export {mediaFavorited} from "./action-mediaFavorited";
 export {mediaUnfavorited} from "./action-mediaUnfavorited";
-export type {MediaFavorite, MediaFavorites} from "./selector-mediaFavorites";
-export {selectMediaFavorites} from "./selector-mediaFavorites";
 
 export const mediaFavoriteThunks = {
     setFavorite: setFavoriteDeclaration,

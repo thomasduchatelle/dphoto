@@ -30,6 +30,7 @@ interface RestMedia {
     time: string
     source: string
     tags?: string[]
+    favorited?: boolean
     favoritedBy?: string[]
 }
 
@@ -207,6 +208,7 @@ export class FetchCatalogAdapter implements MasterCatalogAdapter {
                     ? '/video-placeholder.png'
                     : mediaUrl(contentPath, 360),
                 tags: media.tags ?? [],
+                favorited: media.favorited ?? false,
                 favoritedBy: (media.favoritedBy ?? []).map(email => users.get(email) ?? {name: email, email}),
             };
         }).sort((a, b) => b.time.getTime() - a.time.getTime())

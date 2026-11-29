@@ -1,6 +1,5 @@
 import {mediaLoadFailed} from "./action-mediaLoadFailed";
 import {
-    albumListActionsPropsForLoadedState,
     loadedStateWithTwoAlbums,
     myselfUser,
     selectionForLoadedStateWithTwoAlbums,
@@ -9,7 +8,6 @@ import {
 
 import {initialCatalogState} from "../language";
 import {catalogViewerPageSelector} from "./selector-catalog-viewer-page";
-import {albumListActionsSelector} from "./selector-albumListActions";
 
 describe("action:mediaLoadFailed", () => {
     it("should set the errors and clears medias and media loading status when reducing MediaLoadFailed", () => {
@@ -28,9 +26,6 @@ describe("action:mediaLoadFailed", () => {
             medias: [],
             firstMediaHref: undefined,
             error: testError,
-        });
-        expect(albumListActionsSelector(got)).toEqual({
-            ...albumListActionsPropsForLoadedState,
         });
     });
 
@@ -51,9 +46,6 @@ describe("action:mediaLoadFailed", () => {
             error: testError,
             albumsLoaded: true,
             mediasLoaded: true,
-        });
-        expect(albumListActionsSelector(got)).toEqual({
-            ...albumListActionsPropsForLoadedState,
         });
     });
 
@@ -79,16 +71,13 @@ describe("action:mediaLoadFailed", () => {
             ...selectionForLoadedStateWithTwoAlbums,
             albums: twoAlbums,
             displayedAlbum: twoAlbums[1],
+            displayedAlbumIsOwned: false,
             previousAlbum: undefined,
             nextAlbum: twoAlbums[0],
             medias: [],
             firstMediaHref: undefined,
             error: testError,
         });
-        expect(albumListActionsSelector(got)).toEqual({
-            ...albumListActionsPropsForLoadedState,
-            albumFilter: loadedStateWithTwoAlbums.albumFilterOptions[1],
-            displayedAlbumIdIsOwned: false,
-        });
+        expect(got.albumFilter).toEqual(loadedStateWithTwoAlbums.albumFilterOptions[1]);
     });
 });

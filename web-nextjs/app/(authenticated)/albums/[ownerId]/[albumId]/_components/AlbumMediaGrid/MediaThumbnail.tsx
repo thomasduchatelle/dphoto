@@ -6,21 +6,19 @@ import DownloadIcon from '@mui/icons-material/Download';
 import Link from '@/components/Link';
 import {FavoriteStar} from '@/components/FavoriteStar';
 import {AlbumId, Media, MediaType} from '@/domains/catalog/language';
-import {MediaFavorite} from '@/domains/catalog/media-favorite';
 import {photoUrl} from '@/domains/catalog/navigation/photo-url';
 import {toLocaleTimeOfDay} from '@/libs/dates';
 
 export interface MediaThumbnailProps {
     albumId: AlbumId;
     media: Media;
-    favorite: MediaFavorite;
     onSetFavorite: (media: Media, favorite: boolean) => void;
 }
 
-export function MediaThumbnail({albumId, media, favorite, onSetFavorite}: MediaThumbnailProps) {
+export function MediaThumbnail({albumId, media, onSetFavorite}: MediaThumbnailProps) {
     const downloadUrl = media.contentPath;
     const downloadName = media.contentPath.split('/').pop() || media.id;
-    const hasFavorites = favorite.favoritedByCurrentUser || favorite.otherUsers.length > 0;
+    const hasFavorites = media.favorited || media.favoritedBy.length > 0;
 
     const handleDownload = (e: React.MouseEvent) => {
         // The thumbnail is itself a link; stop navigation and trigger a plain
@@ -68,7 +66,7 @@ export function MediaThumbnail({albumId, media, favorite, onSetFavorite}: MediaT
                 sx={{width: '100%', height: '100%', objectFit: 'cover', display: 'block'}}
             />
             <Box className="MediaThumbnail-star" sx={{position: 'absolute', top: 0, right: 0, p: 0.25}}>
-                <FavoriteStar favorite={favorite} onChange={(favorite) => onSetFavorite(media, favorite)}/>
+                <FavoriteStar favorited={media.favorited} favoritedBy={media.favoritedBy} onChange={(favorite) => onSetFavorite(media, favorite)}/>
             </Box>
             {media.type === MediaType.VIDEO && (
                 <Box

@@ -15,6 +15,7 @@ const twoMediasOnOneDay: MediaWithinADay[] = [{
             thumbnailUrl: "/media-1.jpg?w=360",
             source: "",
             tags: ["people:han", "people:luke"],
+            favorited: false,
             favoritedBy: [],
         },
         {
@@ -27,6 +28,7 @@ const twoMediasOnOneDay: MediaWithinADay[] = [{
             thumbnailUrl: "/media-2.jpg?w=360",
             source: "",
             tags: ["people:han"],
+            favorited: false,
             favoritedBy: [],
         },
     ],

@@ -21,7 +21,7 @@ const cover = (mediaId: string, contentPath: string): AlbumCover => ({
     origin: 'RANDOM',
     contentPath,
 });
-import {AlbumListActionsProps, CatalogViewerPageSelection} from "../navigation";
+import {CatalogViewerPageSelection} from "../navigation";
 import {EditNameDialogSelection} from "../album-edit-name";
 import {CreateDialogSelection} from "../album-create";
 
@@ -30,7 +30,7 @@ import {CreateDialogSelection} from "../album-create";
 // Update this file **only if you add a new property** to set a sensible default value
 
 // use myselfUser as a default and current user
-export const myselfUser: CurrentUserInsight = {email: "my@self.com", name: "Myself", picture: "my-face.jpg", isOwner: true};
+export const myselfUser: CurrentUserInsight = {picture: "my-face.jpg", isOwner: true};
 
 // use herselfUser when a second user is required
 export const herselfUser: UserDetails = {email: "her@self.com", name: "Herself", picture: "her-face.jpg"};
@@ -190,6 +190,7 @@ const someMedias: Media[] = [{
     thumbnailUrl: "/media-1.jpg?w=360",
     source: "",
     tags: [],
+    favorited: false,
     favoritedBy: [],
 }];
 
@@ -236,6 +237,7 @@ export const selectionForLoadedStateWithTwoAlbums: CatalogViewerPageSelection = 
     albums: twoAlbums,
     railAlbums: twoAlbums,
     displayedAlbum: twoAlbums[0],
+    displayedAlbumIsOwned: true,
     previousAlbum: twoAlbums[1],
     nextAlbum: undefined,
     medias: someMediasByDays,
@@ -312,15 +314,3 @@ export const editJanAlbumNameSelection: EditNameDialogSelection = {
     isLoading: false,
     isSaveEnabled: true,
 }
-
-export const albumListActionsPropsForLoadedState: AlbumListActionsProps = {
-    albumFilter: twoAlbumsNoFilterOptions,
-    albumFilterOptions: loadedStateWithTwoAlbums.albumFilterOptions,
-    displayedAlbumIdIsOwned: true,
-    hasAlbumsToDelete: true,
-    canCreateAlbums: true,
-}
-
-
-
-

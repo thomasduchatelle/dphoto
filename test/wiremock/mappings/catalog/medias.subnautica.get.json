@@ -34,9 +34,8 @@
         "filename": "subnautica_7.jpeg",
         "time": "2022-02-20T12:42:07",
         "source": "pixel",
-        "favoritedBy": [
-          "tony@stark.com"
-        ]
+        "favorited": true,
+        "favoritedBy": []
       },
       {
         "id": "009",
@@ -62,9 +61,9 @@
         "filename": "subnautica_1.jpeg",
         "time": "2022-02-21T12:42:07",
         "source": "pixel",
+        "favorited": true,
         "favoritedBy": [
-          "hulk@avenger.com",
-          "tony@stark.com"
+          "hulk@avenger.com"
         ]
       },
       {

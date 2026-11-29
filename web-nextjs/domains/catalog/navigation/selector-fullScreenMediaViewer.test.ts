@@ -13,6 +13,7 @@ const mediaA: Media = {
     thumbnailUrl: '/media-a.jpg?w=360',
     source: '',
     tags: [],
+    favorited: false,
     favoritedBy: [],
 };
 
@@ -26,6 +27,7 @@ const mediaB: Media = {
     thumbnailUrl: '/media-b.jpg?w=360',
     source: '',
     tags: [],
+    favorited: false,
     favoritedBy: [],
 };
 
@@ -39,6 +41,7 @@ const mediaC: Media = {
     thumbnailUrl: '/media-c.jpg?w=360',
     source: '',
     tags: [],
+    favorited: false,
     favoritedBy: [],
 };
 

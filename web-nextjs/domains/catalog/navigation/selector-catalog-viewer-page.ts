@@ -1,4 +1,4 @@
-import {Album, albumIdEquals, CatalogViewerState, MediaWithinADay} from "../language";
+import {Album, albumIdEquals, albumIsOwnedByCurrentUser, CatalogViewerState, MediaWithinADay} from "../language";
 import {getDisplayedAlbumId} from "../language/selector-displayedAlbum";
 import {albumRailWindow} from "./album-rail-window";
 import {photoUrl} from "./photo-url";
@@ -8,6 +8,7 @@ export interface CatalogViewerPageSelection {
     albums: Album[];
     railAlbums: Album[];
     displayedAlbum: Album | undefined;
+    displayedAlbumIsOwned: boolean;
     previousAlbum: Album | undefined;
     nextAlbum: Album | undefined;
     medias: MediaWithinADay[];
@@ -29,6 +30,7 @@ export function catalogViewerPageSelector(state: CatalogViewerState): CatalogVie
         albums: state.albums,
         railAlbums: albumRailWindow(state.albums, displayedIndexInRail),
         displayedAlbum,
+        displayedAlbumIsOwned: displayedAlbum !== undefined && albumIsOwnedByCurrentUser(displayedAlbum),
         previousAlbum: displayedIndex >= 0 && displayedIndex < state.allAlbums.length - 1 ? state.allAlbums[displayedIndex + 1] : undefined,
         nextAlbum: displayedIndex > 0 ? state.allAlbums[displayedIndex - 1] : undefined,
         medias: state.medias,

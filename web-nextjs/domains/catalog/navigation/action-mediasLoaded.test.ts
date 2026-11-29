@@ -1,13 +1,11 @@
 import {mediasLoaded} from "./action-mediasLoaded";
 import {
-    albumListActionsPropsForLoadedState,
     loadedStateWithTwoAlbums,
     selectionForLoadedStateWithTwoAlbums,
     someMediasByDays,
     twoAlbums
 } from "../tests/test-helper-state";
 import {catalogViewerPageSelector} from "./selector-catalog-viewer-page";
-import {albumListActionsSelector} from "./selector-albumListActions";
 
 describe("action:mediasLoaded", () => {
     it("should change the medias and loading status when reducing MediasLoaded, and clear errors", () => {
@@ -27,14 +25,11 @@ describe("action:mediasLoaded", () => {
         expect(catalogViewerPageSelector(got)).toEqual({
             ...selectionForLoadedStateWithTwoAlbums,
             displayedAlbum: twoAlbums[1],
+            displayedAlbumIsOwned: false,
             previousAlbum: undefined,
             nextAlbum: twoAlbums[0],
             medias: someMediasByDays,
             firstMediaHref: "/albums/herself/feb-25/photos/media-1?play",
-        });
-        expect(albumListActionsSelector(got)).toEqual({
-            ...albumListActionsPropsForLoadedState,
-            displayedAlbumIdIsOwned: false,
         });
     });
 
