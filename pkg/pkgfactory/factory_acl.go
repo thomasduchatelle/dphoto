@@ -47,3 +47,10 @@ func AclCatalogAuthoriser(ctx context.Context) *catalogacl.CatalogAuthorizer {
 		CatalogQueriesPort: CatalogMediaQueries(ctx),
 	}
 }
+
+func AclSearchMediasCase(ctx context.Context) *catalogacl.SearchMediasCase {
+	return &catalogacl.SearchMediasCase{
+		MediaSearchPort:   CatalogMediaQueries(ctx),
+		HasPermissionPort: AclQueries(ctx),
+	}
+}

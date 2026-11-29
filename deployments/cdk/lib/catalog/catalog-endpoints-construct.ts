@@ -144,13 +144,13 @@ export class CatalogEndpointsConstruct extends Construct {
         });
         catalogStore.grantCatalogReadWriteAccess(favoriteMedia.lambda);
 
-        const listMediasByTag = createSingleRouteEndpoint(this, 'ListMediasByTag', {
+        const searchMedias = createSingleRouteEndpoint(this, 'SearchMedias', {
             ...endpointProps,
-            functionName: 'list-medias-by-tag',
-            path: '/api/v1/owners/{owner}/tags/{tag}/medias',
+            functionName: 'search-medias',
+            path: '/api/v1/medias',
             method: apigatewayv2.HttpMethod.GET,
         });
-        catalogStore.grantCatalogReadAccess(listMediasByTag.lambda);
+        catalogStore.grantCatalogReadAccess(searchMedias.lambda);
     }
 
     private accessControlEndpoints(endpointProps: {
