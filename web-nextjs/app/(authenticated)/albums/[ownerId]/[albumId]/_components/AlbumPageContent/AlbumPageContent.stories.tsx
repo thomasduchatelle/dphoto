@@ -9,7 +9,6 @@ import {loadedStateWithTwoAlbums, sampleAlbums, someMediasByDays,} from '@/domai
 
 const astroBot = sampleAlbums[1].albumId;
 const blackWidow: UserDetails = {name: 'Black Widow', email: 'blackwidow@avenger.com', picture: '/static/black-widow-profile.jpg'};
-const hulk: UserDetails = {name: 'Hulk', email: 'hulk@avenger.com', picture: '/static/hulk-profile.webp'};
 
 const multiDayMedias: MediaWithinADay[] = [
     {
@@ -371,10 +370,10 @@ const favoritesState: CatalogViewerState = {
         {
             day: new Date(2025, 3, 25),
             medias: [
-                {...multiDayMedias[0].medias[0], favorited: true},
-                {...multiDayMedias[0].medias[1], favoritedBy: [blackWidow, hulk]},
-                {...multiDayMedias[0].medias[2], favorited: true, favoritedBy: [hulk]},
-                multiDayMedias[0].medias[3],
+                multiDayMedias[0].medias[0],
+                {...multiDayMedias[0].medias[1], favorited: true},
+                {...multiDayMedias[0].medias[2], favoritedBy: [blackWidow]},
+                {...multiDayMedias[0].medias[3], favorited: true, favoritedBy: [blackWidow]},
             ],
         },
     ],

@@ -46,7 +46,7 @@ const EditNameDialogWrapper = (props: Props) => {
 };
 
 const meta = {
-    title: 'Catalog/EditNameDialog',
+    title: 'Catalog Modal/EditNameDialog',
     component: EditNameDialogWrapper,
     parameters: {layout: 'fullscreen'},
     args: {

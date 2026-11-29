@@ -33,7 +33,7 @@ const sampleSharedWith: Sharing[] = [
 ];
 
 const meta = {
-    title: 'Catalog/ShareAlbumModal',
+    title: 'Catalog Modal/ShareAlbumModal',
     component: ShareAlbumModal,
     parameters: {layout: 'fullscreen'},
     decorators: [

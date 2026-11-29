@@ -3,7 +3,7 @@ import {fn} from 'storybook/test';
 import {EditDatesModal} from './index';
 
 const meta = {
-    title: 'Catalog/EditDatesModal',
+    title: 'Catalog Modal/EditDatesModal',
     component: EditDatesModal,
     parameters: {
         layout: 'fullscreen',

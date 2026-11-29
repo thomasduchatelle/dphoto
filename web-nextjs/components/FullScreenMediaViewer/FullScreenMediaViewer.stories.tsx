@@ -31,7 +31,7 @@ const sampleMedias: Media[] = [
         thumbnailUrl: '/thumbnails/clair-obscur-2.jpg',
         source: '',
         tags: [],
-        favorited: true,
+        favorited: false,
         favoritedBy: [],
     },
     {
@@ -50,7 +50,7 @@ const sampleMedias: Media[] = [
 ];
 
 const meta = {
-    title: 'catalog/FullScreenMediaViewer',
+    title: 'Catalog/FullScreenMediaViewer',
     component: FullScreenMediaViewer,
     parameters: {
         layout: 'fullscreen',
@@ -69,31 +69,15 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
-export const FavoritedByMe: Story = {
-    args: {
-        displayedIndex: 1,
-    },
-};
-
 export const FavoritedByMeAndOthers: Story = {
     args: {
         displayedIndex: 1,
-        medias: [sampleMedias[0], {...sampleMedias[1], favoritedBy: [blackWidow, hulk]}, sampleMedias[2]],
-    },
-};
-
-export const FavoritesRevealedOnHover: Story = {
-    args: FavoritedByMeAndOthers.args,
-    play: async ({canvasElement}) => {
-        const body = within(canvasElement.ownerDocument.body);
-        await userEvent.hover(await body.findByRole('button', {name: 'Remove from favorites'}));
-        await body.findByText('Black Widow');
-    },
-};
-
-export const FavoritedByOthers: Story = {
-    args: {
-        medias: [{...sampleMedias[0], favoritedBy: [blackWidow, hulk]}, sampleMedias[1], sampleMedias[2]],
+        medias: [sampleMedias[0], {...sampleMedias[1], favorited: true, favoritedBy: [blackWidow, hulk]}, sampleMedias[2]],
+        play: async ({canvasElement}) => {
+            const body = within(canvasElement.ownerDocument.body);
+            await userEvent.hover(await body.findByRole('button', {name: 'Remove from favorites'}));
+            await body.findByText('Black Widow');
+        },
     },
 };
 

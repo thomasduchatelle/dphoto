@@ -3,7 +3,7 @@ import {fn} from 'storybook/test';
 import {CreateAlbumModal} from './index';
 
 const meta = {
-    title: 'Catalog/CreateAlbumModal',
+    title: 'Catalog Modal/CreateAlbumModal',
     component: CreateAlbumModal,
     parameters: {
         layout: 'fullscreen',
