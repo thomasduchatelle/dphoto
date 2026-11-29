@@ -1,9 +1,7 @@
 import {noAlbumAvailable} from "./action-noAlbumAvailable";
 import {CurrentUserInsight, initialCatalogState} from "../language";
-import {albumListActionsPropsForLoadedState} from "../tests/test-helper-state";
 import {catalogViewerPageSelector} from "./selector-catalog-viewer-page";
 import {DEFAULT_ALBUM_FILTER_ENTRY} from "../common/utils";
-import {albumListActionsSelector} from "./selector-albumListActions";
 
 describe("action:noAlbumAvailable", () => {
     it("should return the state when no album is available", () => {
@@ -18,6 +16,7 @@ describe("action:noAlbumAvailable", () => {
             albums: [],
             railAlbums: [],
             displayedAlbum: undefined,
+            displayedAlbumIsOwned: false,
             medias: [],
             mediasLoaded: true,
             mediasLoadedFromAlbumId: undefined,
@@ -25,12 +24,7 @@ describe("action:noAlbumAvailable", () => {
             albumNotFound: true,
             error: undefined,
         });
-        expect(albumListActionsSelector(got)).toEqual({
-            ...albumListActionsPropsForLoadedState,
-            albumFilter: DEFAULT_ALBUM_FILTER_ENTRY,
-            albumFilterOptions: [DEFAULT_ALBUM_FILTER_ENTRY],
-            hasAlbumsToDelete: false,
-            displayedAlbumIdIsOwned: false,
-        });
+        expect(got.albumFilter).toEqual(DEFAULT_ALBUM_FILTER_ENTRY);
+        expect(got.albumFilterOptions).toEqual([DEFAULT_ALBUM_FILTER_ENTRY]);
     });
 });

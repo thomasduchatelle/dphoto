@@ -1,0 +1,10 @@
+{
+  "priority": 1,
+  "request": {
+    "method": "PUT",
+    "urlPattern": "/api/v1/owners/[^/]+/medias/[^/]+/favorite"
+  },
+  "response": {
+    "status": 204
+  }
+}

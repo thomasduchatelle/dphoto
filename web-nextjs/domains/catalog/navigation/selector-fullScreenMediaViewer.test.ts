@@ -5,6 +5,7 @@ import {CatalogViewerState, Media, MediaType} from '../language';
 
 const mediaA: Media = {
     id: 'media-a',
+    albumId: twoAlbums[0].albumId,
     type: MediaType.IMAGE,
     time: new Date('2025-01-05T12:00:00Z'),
     uiRelativePath: 'media-a/image.jpg',
@@ -12,10 +13,13 @@ const mediaA: Media = {
     thumbnailUrl: '/media-a.jpg?w=360',
     source: '',
     tags: [],
+    favorited: false,
+    favoritedBy: [],
 };
 
 const mediaB: Media = {
     id: 'media-b',
+    albumId: twoAlbums[0].albumId,
     type: MediaType.IMAGE,
     time: new Date('2025-01-04T12:00:00Z'),
     uiRelativePath: 'media-b/image.jpg',
@@ -23,10 +27,13 @@ const mediaB: Media = {
     thumbnailUrl: '/media-b.jpg?w=360',
     source: '',
     tags: [],
+    favorited: false,
+    favoritedBy: [],
 };
 
 const mediaC: Media = {
     id: 'media-c',
+    albumId: twoAlbums[0].albumId,
     type: MediaType.IMAGE,
     time: new Date('2025-01-03T12:00:00Z'),
     uiRelativePath: 'media-c/image.jpg',
@@ -34,6 +41,8 @@ const mediaC: Media = {
     thumbnailUrl: '/media-c.jpg?w=360',
     source: '',
     tags: [],
+    favorited: false,
+    favoritedBy: [],
 };
 
 const stateWithMultipleMedias: CatalogViewerState = {

@@ -44,7 +44,7 @@ const sampleAlbums: Album[] = [
 ];
 
 const meta = {
-    title: 'Catalog/DeleteAlbumModal',
+    title: 'Catalog Modal/DeleteAlbumModal',
     component: DeleteAlbumModal,
     parameters: {
         layout: 'fullscreen',

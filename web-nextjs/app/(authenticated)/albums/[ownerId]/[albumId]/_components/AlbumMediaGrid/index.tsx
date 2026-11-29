@@ -1,17 +1,15 @@
 import {Box, Typography} from '@mui/material';
-import {AlbumId, MediaId, MediaWithinADay} from '@/domains/catalog/language';
+import {AlbumId, Media, MediaWithinADay} from '@/domains/catalog/language';
 import {MediaThumbnail} from './MediaThumbnail';
 import {toLocaleDateWithDay} from "@/libs/dates";
 
 export interface AlbumMediaGridProps {
     albumId: AlbumId;
     medias: MediaWithinADay[];
-    isOwner: boolean;
-    onAddTag: (mediaId: MediaId, tag: string) => void;
-    onRemoveTag: (mediaId: MediaId, tag: string) => void;
+    onSetFavorite: (media: Media, favorite: boolean) => void;
 }
 
-export function AlbumMediaGrid({albumId, medias, isOwner, onAddTag, onRemoveTag}: AlbumMediaGridProps) {
+export function AlbumMediaGrid({albumId, medias, onSetFavorite}: AlbumMediaGridProps) {
     return (
         <Box sx={(theme) => ({
             borderTop: '1px solid rgba(255,255,255,0.07)',
@@ -34,9 +32,7 @@ export function AlbumMediaGrid({albumId, medias, isOwner, onAddTag, onRemoveTag}
                                 key={media.id}
                                 albumId={albumId}
                                 media={media}
-                                isOwner={isOwner}
-                                onAddTag={onAddTag}
-                                onRemoveTag={onRemoveTag}
+                                onSetFavorite={onSetFavorite}
                             />
                         ))}
                     </Box>

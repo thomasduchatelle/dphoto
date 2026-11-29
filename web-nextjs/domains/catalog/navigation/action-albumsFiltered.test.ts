@@ -1,6 +1,5 @@
 import {albumsFiltered} from "./action-albumsFiltered";
 import {
-    albumListActionsPropsForLoadedState,
     herselfOwner,
     loadedStateWithTwoAlbums,
     selectionForLoadedStateWithTwoAlbums,
@@ -8,7 +7,6 @@ import {
 } from "../tests/test-helper-state";
 import {catalogViewerPageSelector} from "./selector-catalog-viewer-page";
 import {ALL_ALBUMS_FILTER_CRITERION, SELF_OWNED_ALBUM_FILTER_CRITERION} from "../common/utils";
-import {albumListActionsSelector} from "./selector-albumListActions";
 
 describe("action:albumsFiltered", () => {
     it("should show only directly owned album after the AlbumsFiltered", () => {
@@ -22,10 +20,7 @@ describe("action:albumsFiltered", () => {
             albums: [twoAlbums[0]],
             railAlbums: [twoAlbums[0]],
         });
-        expect(albumListActionsSelector(got)).toEqual({
-            ...albumListActionsPropsForLoadedState,
-            albumFilter: loadedStateWithTwoAlbums.albumFilterOptions[0],
-        });
+        expect(got.albumFilter).toEqual(loadedStateWithTwoAlbums.albumFilterOptions[0]);
     });
 
     it("should show all albums when the filter moves back to 'All albums'", () => {
@@ -42,10 +37,7 @@ describe("action:albumsFiltered", () => {
             albums: twoAlbums,
             railAlbums: twoAlbums,
         });
-        expect(albumListActionsSelector(got)).toEqual({
-            ...albumListActionsPropsForLoadedState,
-            albumFilter: loadedStateWithTwoAlbums.albumFilterOptions[1],
-        });
+        expect(got.albumFilter).toEqual(loadedStateWithTwoAlbums.albumFilterOptions[1]);
     });
 
     it("should filter albums to match selected owner", () => {
@@ -60,9 +52,6 @@ describe("action:albumsFiltered", () => {
             railAlbums: [twoAlbums[1]],
             // displayedAlbum: twoAlbums[1], // Displayed album remains the same
         });
-        expect(albumListActionsSelector(got)).toEqual({
-            ...albumListActionsPropsForLoadedState,
-            albumFilter: loadedStateWithTwoAlbums.albumFilterOptions[2],
-        });
+        expect(got.albumFilter).toEqual(loadedStateWithTwoAlbums.albumFilterOptions[2]);
     });
 });

@@ -5,6 +5,7 @@ export * from "./album-delete";
 export * from "./album-edit-dates";
 export * from "./album-edit-name";
 export * from "./media-tag";
+export * from "./media-favorite";
 export * from "./actions";
 export * from "./thunks";
 export * from "./language";

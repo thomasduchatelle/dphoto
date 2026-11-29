@@ -19,7 +19,7 @@ Follow `specs/2026-11-media-tagging/design.md`: "Reading favorites (security bou
 - A single tag only: anything else (several tags, empty) is a `400`. The list-of-lists search concept of ADR-0007
   will extend this same parameter later.
 - Response: the Media DTO extended with `albumId` (`owner`, `folderName`); `tags` only on the medias owned by the
-  current user; `favoritedBy` on every media.
+  current user; `favorited` and `favoritedBy` (the other users) on every media, like the album medias.
 - Remove the `list-medias-by-tag` lambda, its authorizer route (and test), and its CDK route; declare the new route
   in the authorizer (authenticated user, the filtering is done by the use case) and in the CDK.
 

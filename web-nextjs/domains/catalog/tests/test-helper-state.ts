@@ -9,6 +9,7 @@ import {
     EditDatesDialog,
     EditNameDialog,
     editNameDialogNoError,
+    Media,
     MediaType,
     MediaWithinADay,
     UserDetails
@@ -20,7 +21,7 @@ const cover = (mediaId: string, contentPath: string): AlbumCover => ({
     origin: 'RANDOM',
     contentPath,
 });
-import {AlbumListActionsProps, CatalogViewerPageSelection} from "../navigation";
+import {CatalogViewerPageSelection} from "../navigation";
 import {EditNameDialogSelection} from "../album-edit-name";
 import {CreateDialogSelection} from "../album-create";
 
@@ -179,8 +180,9 @@ export const twoAlbumsNoFilterOptions: AlbumFilterEntry = {
 };
 
 // use someMedias as default medias returned from the adapters
-const someMedias = [{
+const someMedias: Media[] = [{
     id: "media-1",
+    albumId: twoAlbums[0].albumId,
     type: MediaType.IMAGE,
     time: new Date("2025-01-05T12:42:00Z"),
     uiRelativePath: "media-1/image.jpg",
@@ -188,6 +190,8 @@ const someMedias = [{
     thumbnailUrl: "/media-1.jpg?w=360",
     source: "",
     tags: [],
+    favorited: false,
+    favoritedBy: [],
 }];
 
 // use someMediasByDays as what is expected in the state when `someMedias` are received by the adapter
@@ -233,6 +237,7 @@ export const selectionForLoadedStateWithTwoAlbums: CatalogViewerPageSelection = 
     albums: twoAlbums,
     railAlbums: twoAlbums,
     displayedAlbum: twoAlbums[0],
+    displayedAlbumIsOwned: true,
     previousAlbum: twoAlbums[1],
     nextAlbum: undefined,
     medias: someMediasByDays,
@@ -309,15 +314,3 @@ export const editJanAlbumNameSelection: EditNameDialogSelection = {
     isLoading: false,
     isSaveEnabled: true,
 }
-
-export const albumListActionsPropsForLoadedState: AlbumListActionsProps = {
-    albumFilter: twoAlbumsNoFilterOptions,
-    albumFilterOptions: loadedStateWithTwoAlbums.albumFilterOptions,
-    displayedAlbumIdIsOwned: true,
-    hasAlbumsToDelete: true,
-    canCreateAlbums: true,
-}
-
-
-
-

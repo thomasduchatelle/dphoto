@@ -1,6 +1,6 @@
 # 11 — Web: the star likes a media
 
-Status: ready
+Status: done
 
 ## Description
 
@@ -9,17 +9,17 @@ The star on the album grid and in the media viewer toggles the **like of the cur
 Every user who can view a media gets the star, visitors included.
 
 - **Star**: filled when the current user liked the media; one click toggles their like, optimistically, reverted on
-  failure. Next to it, the count of likes from **other** users (hidden when zero). Hovering the count or the star
-  (desktop) shows the names and avatars of the users who liked it; mobile only shows the count.
+  failure. As soon as another user liked it, a badge shows the total count of likes, the current user included
+  (no badge when nobody or only the current user liked it). Hovering the star (desktop) shows the names and avatars
+  of the other users who liked it; mobile only shows the badge.
 - **Model** (`web-nextjs/domains/catalog/language`):
-    - `Media` carries its `albumId` and `favoritedBy: UserDetails[]`.
-    - `CurrentUserInsight` carries the current user's `email` and `name`, read from the ID token
-      (`libs/security/session-service.ts`, `app/(authenticated)/auth-utils.ts`; keep the local dev user consistent).
+    - `Media` carries its `albumId`, `favorited` (liked by the current user), and `favoritedBy: UserDetails[]` (the
+      other users), as returned by the API.
 - **State**: `mediaFavorited` / `mediaUnfavorited` actions that work on any state holding
   `medias: MediaWithinADay[]` (a small generic action creator is fine: `createAction` is bound to one state type),
   so the Tags page (story 02.3) reuses them. The like thunks find the owner from the media's `albumId`, and are
   exposed through a declaration for the album page; the Tags page will add its own declaration on the same thunks.
-- **Adapter** (`domains/catalog/adapters/api/FetchCatalogAdapter.ts`): reads `favoritedBy` from the album medias
+- **Adapter** (`domains/catalog/adapters/api/FetchCatalogAdapter.ts`): reads `favorited` and `favoritedBy` from the album medias
   and resolves the users' details in one `GET /api/v1/users?emails=` call per album (like `fetchAlbums` does for
   `sharedWith`), falling back to the email when a user is unknown; calls
   `PUT` / `DELETE /api/v1/owners/{owner}/medias/{mediaId}/favorite`.
@@ -46,9 +46,9 @@ None (contract pinned, wiremock stubs).
 - Owners and visitors see the star on every media of the album grid and in the viewer.
 - The star is filled only when the current user liked the media; clicking it likes / unlikes it optimistically, and
   a failure reverts the state.
-- The count of likes from other users is displayed next to the star; on desktop, hovering shows their names and
-  avatars.
-- The `Media` model carries `albumId` and `favoritedBy`, populated from the album medias load.
+- The badge shows the total count of likes once another user liked the media; on desktop, hovering shows the names
+  and avatars of the other users.
+- The `Media` model carries `albumId`, `favorited`, and `favoritedBy`, populated from the album medias load.
 - Covered by vitest (actions + selectors together, thunks with fakes) and Storybook stories (not liked, liked by me,
   liked by others, liked by me and others, visitor).
 

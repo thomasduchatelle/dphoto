@@ -1,11 +1,16 @@
 import type {Meta, StoryObj} from '@storybook/nextjs-vite';
-import {fn} from 'storybook/test';
+import {fn, userEvent, within} from 'storybook/test';
 import {FullScreenMediaViewer} from './index';
-import {FAVORITE_TAG, Media, MediaType} from '@/domains/catalog/language';
+import {AlbumId, Media, MediaType, UserDetails} from '@/domains/catalog/language';
+
+const albumId: AlbumId = {owner: 'sandfall', folderName: 'clair-obscur'};
+const blackWidow: UserDetails = {name: 'Black Widow', email: 'blackwidow@avenger.com', picture: '/static/black-widow-profile.jpg'};
+const hulk: UserDetails = {name: 'Hulk', email: 'hulk@avenger.com', picture: '/static/hulk-profile.webp'};
 
 const sampleMedias: Media[] = [
     {
         id: 'media-1',
+        albumId,
         type: MediaType.IMAGE,
         time: new Date('2025-04-24T10:00:00Z'),
         uiRelativePath: 'media-1/clair-obscur-1.jpg',
@@ -13,19 +18,25 @@ const sampleMedias: Media[] = [
         thumbnailUrl: '/thumbnails/clair-obscur-1.jpg',
         source: '',
         tags: [],
+        favorited: false,
+        favoritedBy: [],
     },
     {
         id: 'media-2',
+        albumId,
         type: MediaType.IMAGE,
         time: new Date('2025-04-24T11:00:00Z'),
         uiRelativePath: 'media-2/clair-obscur-2.jpg',
         contentPath: '/thumbnails/clair-obscur-2.jpg',
         thumbnailUrl: '/thumbnails/clair-obscur-2.jpg',
         source: '',
-        tags: [FAVORITE_TAG],
+        tags: [],
+        favorited: false,
+        favoritedBy: [],
     },
     {
         id: 'media-3',
+        albumId,
         type: MediaType.IMAGE,
         time: new Date('2025-04-24T12:00:00Z'),
         uiRelativePath: 'media-3/clair-obscur-3.jpg',
@@ -33,11 +44,13 @@ const sampleMedias: Media[] = [
         thumbnailUrl: '/thumbnails/clair-obscur-3.jpg',
         source: '',
         tags: [],
+        favorited: false,
+        favoritedBy: [],
     },
 ];
 
 const meta = {
-    title: 'catalog/FullScreenMediaViewer',
+    title: 'Catalog/FullScreenMediaViewer',
     component: FullScreenMediaViewer,
     parameters: {
         layout: 'fullscreen',
@@ -45,11 +58,9 @@ const meta = {
     args: {
         medias: sampleMedias,
         displayedIndex: 0,
-        isOwner: true,
         onClose: fn(),
         onNavigate: fn(),
-        onAddTag: fn(),
-        onRemoveTag: fn(),
+        onSetFavorite: fn(),
     },
 } satisfies Meta<typeof FullScreenMediaViewer>;
 
@@ -58,22 +69,15 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
-export const Favourite: Story = {
+export const FavoritedByMeAndOthers: Story = {
     args: {
         displayedIndex: 1,
-    },
-};
-
-export const NotOwner: Story = {
-    args: {
-        isOwner: false,
-        displayedIndex: 1,
-    },
-};
-
-export const NotOwnerNotFavourite: Story = {
-    args: {
-        isOwner: false,
+        medias: [sampleMedias[0], {...sampleMedias[1], favorited: true, favoritedBy: [blackWidow, hulk]}, sampleMedias[2]],
+        play: async ({canvasElement}) => {
+            const body = within(canvasElement.ownerDocument.body);
+            await userEvent.hover(await body.findByRole('button', {name: 'Remove from favorites'}));
+            await body.findByText('Black Widow');
+        },
     },
 };
 
@@ -100,6 +104,7 @@ export const WithVideo: Story = {
         medias: [
             {
                 id: 'media-video',
+                albumId,
                 type: MediaType.VIDEO,
                 time: new Date('2025-04-24T10:00:00Z'),
                 uiRelativePath: 'media-video/clair-obscur.mp4',
@@ -107,6 +112,8 @@ export const WithVideo: Story = {
                 thumbnailUrl: '/video-placeholder.png',
                 source: '',
                 tags: [],
+                favorited: false,
+                favoritedBy: [],
             },
             ...sampleMedias,
         ],
@@ -119,6 +126,7 @@ export const BrokenImage: Story = {
         medias: [
             {
                 id: 'broken-media',
+                albumId,
                 type: MediaType.IMAGE,
                 time: new Date('2025-04-24T10:00:00Z'),
                 uiRelativePath: 'broken-media/missing.jpg',
@@ -126,6 +134,8 @@ export const BrokenImage: Story = {
                 thumbnailUrl: '/thumbnails/this-media-does-not-exist.jpg',
                 source: '',
                 tags: [],
+                favorited: false,
+                favoritedBy: [],
             },
         ],
         displayedIndex: 0,

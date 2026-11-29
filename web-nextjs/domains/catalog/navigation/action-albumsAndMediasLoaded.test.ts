@@ -1,6 +1,5 @@
 import {albumsAndMediasLoaded} from "./action-albumsAndMediasLoaded";
 import {
-    albumListActionsPropsForLoadedState,
     herselfUser,
     loadedStateWithTwoAlbums,
     myselfUser,
@@ -12,7 +11,6 @@ import {
 import {Album, CurrentUserInsight, initialCatalogState} from "../language";
 import {catalogViewerPageSelector} from "./selector-catalog-viewer-page";
 import {groupByDay} from "./group-by-day";
-import {albumListActionsSelector} from "./selector-albumListActions";
 
 describe("action:albumsAndMediasLoaded", () => {
 
@@ -30,7 +28,6 @@ describe("action:albumsAndMediasLoaded", () => {
         }, action);
 
         expect(catalogViewerPageSelector(got)).toEqual(selectionForLoadedStateWithTwoAlbums);
-        expect(albumListActionsSelector(loadedStateWithTwoAlbums)).toEqual(albumListActionsPropsForLoadedState);
     });
 
     it("should use 'All albums' filter even when it's the only selection available (only directly owned albums) when receiving AlbumsAndMediasLoaded", () => {
@@ -57,11 +54,8 @@ describe("action:albumsAndMediasLoaded", () => {
             nextAlbum: undefined,
             medias: someMediasByDays,
         });
-        expect(albumListActionsSelector(got)).toEqual({
-            ...albumListActionsPropsForLoadedState,
-            albumFilter: allAlbumFilter,
-            albumFilterOptions: [allAlbumFilter],
-        });
+        expect(got.albumFilter).toEqual(allAlbumFilter);
+        expect(got.albumFilterOptions).toEqual([allAlbumFilter]);
     });
 
     it("applies the current filter to only display albums matching", () => {
@@ -103,10 +97,7 @@ describe("action:albumsAndMediasLoaded", () => {
             displayedAlbum: twoAlbums[0],
             medias: groupByDay(someMediasByDays.flatMap(m => m.medias)),
         });
-        expect(albumListActionsSelector(got)).toEqual({
-            ...albumListActionsPropsForLoadedState,
-            albumFilter: directlyOwnedFilter,
-        });
+        expect(got.albumFilter).toEqual(directlyOwnedFilter);
     });
 
     it("changes the filter to keep the selected album visible", () => {
@@ -130,16 +121,13 @@ describe("action:albumsAndMediasLoaded", () => {
             ...selectionForLoadedStateWithTwoAlbums,
             albums: twoAlbums,
             displayedAlbum: twoAlbums[1],
+            displayedAlbumIsOwned: false,
             previousAlbum: undefined,
             nextAlbum: twoAlbums[0],
             medias: someMediasByDays,
             firstMediaHref: "/albums/herself/feb-25/photos/media-1?play",
         });
-        expect(albumListActionsSelector(got)).toEqual({
-            ...albumListActionsPropsForLoadedState,
-            albumFilter: loadedStateWithTwoAlbums.albumFilterOptions[1],
-            displayedAlbumIdIsOwned: false,
-        });
+        expect(got.albumFilter).toEqual(loadedStateWithTwoAlbums.albumFilterOptions[1]);
     });
 
     it("returns a view with no button enabled when user is a visitor and all albums are owned by someone else", () => {
@@ -168,18 +156,13 @@ describe("action:albumsAndMediasLoaded", () => {
             albums: [twoAlbums[1]],
             railAlbums: [twoAlbums[1]],
             displayedAlbum: twoAlbums[1],
+            displayedAlbumIsOwned: false,
             previousAlbum: undefined,
             nextAlbum: undefined,
             medias: someMediasByDays,
             firstMediaHref: "/albums/herself/feb-25/photos/media-1?play",
         });
-        expect(albumListActionsSelector(got)).toEqual({
-            ...albumListActionsPropsForLoadedState,
-            albumFilter: allAlbumFilter,
-            albumFilterOptions: [allAlbumFilter],
-            hasAlbumsToDelete: false,
-            displayedAlbumIdIsOwned: false,
-            canCreateAlbums: false,
-        });
+        expect(got.albumFilter).toEqual(allAlbumFilter);
+        expect(got.albumFilterOptions).toEqual([allAlbumFilter]);
     });
 });

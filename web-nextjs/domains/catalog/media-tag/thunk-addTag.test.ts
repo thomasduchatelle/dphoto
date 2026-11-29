@@ -1,7 +1,7 @@
 import {AddTagPort, addTagThunk} from "./thunk-addTag";
 import {mediaTagAdded} from "./action-mediaTagAdded";
 import {mediaTagRemoved} from "./action-mediaTagRemoved";
-import {AlbumId, FAVORITE_TAG, MediaId} from "../language";
+import {AlbumId, MediaId} from "../language";
 
 class FakeAddTagPort implements AddTagPort {
     public added: Array<{owner: string; mediaId: MediaId; tag: string}> = [];
@@ -24,21 +24,21 @@ describe("thunk:addTagThunk", () => {
         const port = new FakeAddTagPort();
         const dispatched: any[] = [];
 
-        await addTagThunk(dispatched.push.bind(dispatched), port, albumId, "media-1", FAVORITE_TAG);
+        await addTagThunk(dispatched.push.bind(dispatched), port, albumId, "media-1", "people:han");
 
-        expect(dispatched).toEqual([mediaTagAdded({mediaId: "media-1", tag: FAVORITE_TAG})]);
-        expect(port.added).toEqual([{owner: "myself", mediaId: "media-1", tag: FAVORITE_TAG}]);
+        expect(dispatched).toEqual([mediaTagAdded({mediaId: "media-1", tag: "people:han"})]);
+        expect(port.added).toEqual([{owner: "myself", mediaId: "media-1", tag: "people:han"}]);
     });
 
     it("removes the optimistically added tag when the add call fails", async () => {
         const port = new FakeAddTagPort(true);
         const dispatched: any[] = [];
 
-        await addTagThunk(dispatched.push.bind(dispatched), port, albumId, "media-1", FAVORITE_TAG);
+        await addTagThunk(dispatched.push.bind(dispatched), port, albumId, "media-1", "people:han");
 
         expect(dispatched).toEqual([
-            mediaTagAdded({mediaId: "media-1", tag: FAVORITE_TAG}),
-            mediaTagRemoved({mediaId: "media-1", tag: FAVORITE_TAG}),
+            mediaTagAdded({mediaId: "media-1", tag: "people:han"}),
+            mediaTagRemoved({mediaId: "media-1", tag: "people:han"}),
         ]);
     });
 
@@ -46,7 +46,7 @@ describe("thunk:addTagThunk", () => {
         const port = new FakeAddTagPort();
         const dispatched: any[] = [];
 
-        await addTagThunk(dispatched.push.bind(dispatched), port, undefined, "media-1", FAVORITE_TAG);
+        await addTagThunk(dispatched.push.bind(dispatched), port, undefined, "media-1", "people:han");
 
         expect(dispatched).toEqual([]);
         expect(port.added).toEqual([]);

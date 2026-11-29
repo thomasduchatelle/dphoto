@@ -12,6 +12,7 @@ const albumId = twoAlbums[0].albumId;
 const someMedias: Media[] = [
     {
         id: 'media-1',
+        albumId: albumId,
         type: MediaType.IMAGE,
         time: new Date('2025-01-05T12:42:00Z'),
         uiRelativePath: 'media-1/image.jpg',
@@ -19,6 +20,8 @@ const someMedias: Media[] = [
         thumbnailUrl: '/media-1.jpg?w=360',
         source: '',
         tags: [],
+        favorited: false,
+        favoritedBy: [],
     },
 ];
 

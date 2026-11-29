@@ -4,7 +4,6 @@ import {useMemo, useReducer} from 'react';
 import {notFound, useRouter, useSearchParams} from 'next/navigation';
 import {catalogReducer, catalogThunks, CatalogViewerState} from '@/domains/catalog';
 import {selectFullScreenMediaViewer, photoUrl, albumUrl} from '@/domains/catalog/navigation';
-import {displayedAlbumSelector} from '@/domains/catalog/language/selector-displayedAlbum';
 import {newClientAdapterFactory} from '@/domains/catalog/adapters/client-adapter-factory';
 import {useSessionAwareThunks} from '@/libs/security/client';
 import {FullScreenMediaViewer} from '@/components/FullScreenMediaViewer';
@@ -48,11 +47,9 @@ export function PhotoViewerClient({initialState, mediaId, closeBehavior}: PhotoV
             medias={medias}
             displayedIndex={displayedIndex}
             slideshow={slideshow}
-            isOwner={displayedAlbumSelector(state).displayedAlbumIdIsOwned}
             onClose={handleClose}
             onNavigate={handleNavigate}
-            onAddTag={thunks.addTag}
-            onRemoveTag={thunks.removeTag}
+            onSetFavorite={thunks.setFavorite}
         />
     );
 }
