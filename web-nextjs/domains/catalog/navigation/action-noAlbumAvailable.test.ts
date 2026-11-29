@@ -7,7 +7,7 @@ import {albumListActionsSelector} from "./selector-albumListActions";
 
 describe("action:noAlbumAvailable", () => {
     it("should return the state when no album is available", () => {
-        const myselfUser: CurrentUserInsight = {picture: "my-face.jpg", isOwner: true};
+        const myselfUser: CurrentUserInsight = {email: "my@self.com", name: "Myself", picture: "my-face.jpg", isOwner: true};
         const action = noAlbumAvailable(undefined);
         const got = action.reducer(
             initialCatalogState(myselfUser),

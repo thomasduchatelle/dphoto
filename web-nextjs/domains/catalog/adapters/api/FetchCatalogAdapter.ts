@@ -1,6 +1,6 @@
 import {Album, AlbumCover, AlbumId, albumKey, CatalogError, computeAlbumTemperatures, CoverOrigin, Media, MediaType, OwnerDetails, UserDetails} from "../../language";
 import {GrantAlbumAccessAPI, RevokeAlbumAccessAPI} from "../../sharing";
-import {AddTagPort, DeleteAlbumPort, FetchAlbumsAndMediasPort, RemoveTagPort, SaveAlbumNamePort, UpdateAlbumDatesPort} from "@/domains/catalog";
+import {AddTagPort, DeleteAlbumPort, FetchAlbumsAndMediasPort, RemoveTagPort, SaveAlbumNamePort, ToggleFavoritePort, UpdateAlbumDatesPort} from "@/domains/catalog";
 import {CreateAlbumPort, CreateAlbumRequest} from "../../album-create/thunk-submitCreateAlbum";
 import {mediaUrl} from "@/libs/requests/media-url";
 import {SessionExpiredException} from "@/libs/security/client";
@@ -30,6 +30,7 @@ interface RestMedia {
     time: string
     source: string
     tags?: string[]
+    favoritedBy?: string[]
 }
 
 interface RestUserDetails {
@@ -54,6 +55,7 @@ export type MasterCatalogAdapter =
     & FetchAlbumsAndMediasPort
     & AddTagPort
     & RemoveTagPort
+    & ToggleFavoritePort
 
 export class FetchCatalogAdapter implements MasterCatalogAdapter {
     constructor(
@@ -173,7 +175,7 @@ export class FetchCatalogAdapter implements MasterCatalogAdapter {
     }
 
     public async fetchMedias(albumId: AlbumId): Promise<Media[]> {
-        return this.fetchRequest<RestMedia[]>(
+        const medias = await this.fetchRequest<RestMedia[]>(
             `/owners/${albumId.owner}/albums/${albumId.folderName}/medias`
         )
             .catch((err: Error) => {
@@ -181,25 +183,33 @@ export class FetchCatalogAdapter implements MasterCatalogAdapter {
                     return []
                 }
                 return Promise.reject<RestMedia[]>(err)
-            })
-            .then(data => {
-                return data.map((media): Media => {
-                    const type = convertToType(media.type);
-                    const contentPath = `/api/v1/owners/${albumId.owner}/medias/${media.id}/${media.filename}`;
-                    return {
-                        id: media.id,
-                        source: media.source,
-                        type,
-                        time: new Date(media.time),
-                        uiRelativePath: `/albums/${albumId.owner}/${albumId.folderName}/${media.id}/${media.filename}`,
-                        contentPath,
-                        thumbnailUrl: type === MediaType.VIDEO
-                            ? '/video-placeholder.png'
-                            : mediaUrl(contentPath, 360),
-                        tags: media.tags ?? [],
-                    };
-                }).sort((a, b) => b.time.getTime() - a.time.getTime())
-            })
+            });
+
+        const users = await this.findUserDetails(new Set(medias.flatMap(media => media.favoritedBy ?? [])))
+            .then(details => new Map(details.map(user => [user.email, user])))
+            .catch(err => {
+                console.warn('fetchMedias > failed to resolve the users who favorited the medias', err);
+                return new Map<string, UserDetails>();
+            });
+
+        return medias.map((media): Media => {
+            const type = convertToType(media.type);
+            const contentPath = `/api/v1/owners/${albumId.owner}/medias/${media.id}/${media.filename}`;
+            return {
+                id: media.id,
+                albumId,
+                source: media.source,
+                type,
+                time: new Date(media.time),
+                uiRelativePath: `/albums/${albumId.owner}/${albumId.folderName}/${media.id}/${media.filename}`,
+                contentPath,
+                thumbnailUrl: type === MediaType.VIDEO
+                    ? '/video-placeholder.png'
+                    : mediaUrl(contentPath, 360),
+                tags: media.tags ?? [],
+                favoritedBy: (media.favoritedBy ?? []).map(email => users.get(email) ?? {name: email, email}),
+            };
+        }).sort((a, b) => b.time.getTime() - a.time.getTime())
     }
 
     public async addTag(owner: string, mediaId: string, tag: string): Promise<void> {
@@ -212,6 +222,20 @@ export class FetchCatalogAdapter implements MasterCatalogAdapter {
     public async removeTag(owner: string, mediaId: string, tag: string): Promise<void> {
         await this.fetchRequest(
             `/owners/${owner}/medias/${mediaId}/tags/${encodeURIComponent(tag)}`,
+            {method: 'DELETE'}
+        );
+    }
+
+    public async favoriteMedia(owner: string, mediaId: string): Promise<void> {
+        await this.fetchRequest(
+            `/owners/${owner}/medias/${mediaId}/favorite`,
+            {method: 'PUT'}
+        );
+    }
+
+    public async unfavoriteMedia(owner: string, mediaId: string): Promise<void> {
+        await this.fetchRequest(
+            `/owners/${owner}/medias/${mediaId}/favorite`,
             {method: 'DELETE'}
         );
     }

@@ -248,13 +248,15 @@ class AlbumAndMediaRepositoryFakeWithMediaFailure implements FetchAlbumsAndMedia
 function newMedia(mediaId: MediaId, dateTime: string): Media {
     return {
         id: mediaId,
+        albumId: {owner: "myself", folderName: "jan-25"},
         type: MediaType.IMAGE,
         time: new Date(dateTime),
         uiRelativePath: `${mediaId}/image-${mediaId}.jpg`,
         contentPath: `/content/$\{id}/image-${mediaId}.jpg`,
         thumbnailUrl: `/content/$\{id}/image-${mediaId}.jpg?w=360`,
         source: 'Samsung Galaxy S24',
-        tags: []
+        tags: [],
+        favoritedBy: []
     };
 }
 

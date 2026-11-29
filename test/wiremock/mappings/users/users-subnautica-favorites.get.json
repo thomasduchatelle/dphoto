@@ -1,0 +1,32 @@
+{
+  "priority": 10,
+  "request": {
+    "method": "GET",
+    "urlPath": "/api/v1/users",
+    "queryParameters": {
+      "emails": {
+        "equalTo": "tony@stark.com,blackwindow@avenger.com,hulk@avenger.com"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "jsonBody": [
+      {
+        "name": "Tony Stark",
+        "email": "tony@stark.com",
+        "picture": "/api/static/tonystark-profile.jpg"
+      },
+      {
+        "name": "Black Window",
+        "email": "blackwindow@avenger.com",
+        "picture": "/api/static/black-widow-profile.jpg"
+      },
+      {
+        "name": "Hulk",
+        "email": "hulk@avenger.com",
+        "picture": "/api/static/hulk-profile.webp"
+      }
+    ]
+  }
+}

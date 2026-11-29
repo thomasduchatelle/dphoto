@@ -9,6 +9,7 @@ import {
     EditDatesDialog,
     EditNameDialog,
     editNameDialogNoError,
+    Media,
     MediaType,
     MediaWithinADay,
     UserDetails
@@ -29,7 +30,7 @@ import {CreateDialogSelection} from "../album-create";
 // Update this file **only if you add a new property** to set a sensible default value
 
 // use myselfUser as a default and current user
-export const myselfUser: CurrentUserInsight = {picture: "my-face.jpg", isOwner: true};
+export const myselfUser: CurrentUserInsight = {email: "my@self.com", name: "Myself", picture: "my-face.jpg", isOwner: true};
 
 // use herselfUser when a second user is required
 export const herselfUser: UserDetails = {email: "her@self.com", name: "Herself", picture: "her-face.jpg"};
@@ -179,8 +180,9 @@ export const twoAlbumsNoFilterOptions: AlbumFilterEntry = {
 };
 
 // use someMedias as default medias returned from the adapters
-const someMedias = [{
+const someMedias: Media[] = [{
     id: "media-1",
+    albumId: twoAlbums[0].albumId,
     type: MediaType.IMAGE,
     time: new Date("2025-01-05T12:42:00Z"),
     uiRelativePath: "media-1/image.jpg",
@@ -188,6 +190,7 @@ const someMedias = [{
     thumbnailUrl: "/media-1.jpg?w=360",
     source: "",
     tags: [],
+    favoritedBy: [],
 }];
 
 // use someMediasByDays as what is expected in the state when `someMedias` are received by the adapter

@@ -1,6 +1,6 @@
 # 11 — Web: the star likes a media
 
-Status: ready
+Status: done
 
 ## Description
 

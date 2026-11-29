@@ -36,6 +36,7 @@ export interface AnonymousSession {
 const LOCAL_DEV_USER: AuthenticatedUser = {
     name: 'Tony Stark',
     email: 'tony@stark.com',
+    picture: '/api/static/tonystark-profile.jpg',
     isOwner: true,
 };
 

@@ -17,6 +17,8 @@ export interface CatalogViewerState {
 }
 
 export interface CurrentUserInsight {
+    email: string
+    name: string
     picture?: string
     isOwner: boolean
 }
@@ -40,13 +42,15 @@ export const FAVORITE_TAG = "favorite"
 
 export interface Media {
     id: MediaId
+    albumId: AlbumId
     type: MediaType
     time: Date
     uiRelativePath: string // uiRelativePath is the WEB UI internal link (from the album)
     contentPath: string
     thumbnailUrl: string // thumbnailUrl is the display-ready URL of the media thumbnail
     source: string
-    tags: string[] // tags are the normalised tag strings attached to the media (e.g. "favorite", "people:luke")
+    tags: string[] // tags are the normalised tag strings attached to the media (e.g. "people:luke")
+    favoritedBy: UserDetails[] // favoritedBy are the users who liked the media
 }
 
 export interface MediaWithinADay {

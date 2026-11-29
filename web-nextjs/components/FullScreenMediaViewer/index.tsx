@@ -1,6 +1,6 @@
 'use client';
 
-import Lightbox, {IconButton, Label, Slide, useLightboxState} from 'yet-another-react-lightbox';
+import Lightbox, {Slide, useLightboxState} from 'yet-another-react-lightbox';
 import Counter from 'yet-another-react-lightbox/plugins/counter';
 import Download from 'yet-another-react-lightbox/plugins/download';
 import Slideshow from 'yet-another-react-lightbox/plugins/slideshow';
@@ -8,20 +8,19 @@ import Video from 'yet-another-react-lightbox/plugins/video';
 import Zoom from 'yet-another-react-lightbox/plugins/zoom';
 import 'yet-another-react-lightbox/styles.css';
 import 'yet-another-react-lightbox/plugins/counter.css';
-import StarIcon from '@mui/icons-material/Star';
-import StarBorderIcon from '@mui/icons-material/StarBorder';
-import {FAVORITE_TAG, Media, MediaId, MediaType} from '@/domains/catalog/language';
+import {Media, MediaId, MediaType} from '@/domains/catalog/language';
+import {MediaFavorites} from '@/domains/catalog/media-favorite';
+import {FavoriteStar} from '@/components/FavoriteStar';
 import {mediaUrl} from '@/libs/requests/media-url';
 
 export interface FullScreenMediaViewerProps {
     medias: Media[];
     displayedIndex: number;
     slideshow?: boolean;
-    isOwner: boolean;
+    favorites: MediaFavorites;
     onClose: () => void;
     onNavigate: (mediaId: string) => void;
-    onAddTag: (mediaId: MediaId, tag: string) => void;
-    onRemoveTag: (mediaId: MediaId, tag: string) => void;
+    onToggleFavorite: (mediaId: MediaId) => void;
 }
 
 // Widths requested through the custom image URL (`contentPath?w=<width>`). YARL
@@ -61,27 +60,17 @@ function toSlide(media: Media): Slide {
     };
 }
 
-function FavoriteButton({medias, isOwner, onAddTag, onRemoveTag}: Pick<FullScreenMediaViewerProps, 'medias' | 'isOwner' | 'onAddTag' | 'onRemoveTag'>) {
+function FavoriteButton({medias, favorites, onToggleFavorite}: Pick<FullScreenMediaViewerProps, 'medias' | 'favorites' | 'onToggleFavorite'>) {
     const {currentIndex} = useLightboxState();
     const media = medias[currentIndex];
     if (!media) {
         return null;
     }
 
-    const isFavorite = media.tags.includes(FAVORITE_TAG);
-
-    return (
-        <IconButton
-            key="favorite"
-            label={(isFavorite ? 'Remove from favourites' : 'Mark as favourite') as Label}
-            icon={isFavorite ? StarIcon : StarBorderIcon}
-            disabled={!isOwner}
-            onClick={() => isFavorite ? onRemoveTag(media.id, FAVORITE_TAG) : onAddTag(media.id, FAVORITE_TAG)}
-        />
-    );
+    return <FavoriteStar favorite={favorites[media.id]} onToggle={() => onToggleFavorite(media.id)} size="large"/>;
 }
 
-export function FullScreenMediaViewer({medias, displayedIndex, slideshow, isOwner, onClose, onNavigate, onAddTag, onRemoveTag}: FullScreenMediaViewerProps) {
+export function FullScreenMediaViewer({medias, displayedIndex, slideshow, favorites, onClose, onNavigate, onToggleFavorite}: FullScreenMediaViewerProps) {
     return (
         <Lightbox
             open
@@ -95,7 +84,7 @@ export function FullScreenMediaViewer({medias, displayedIndex, slideshow, isOwne
             slideshow={{autoplay: slideshow}}
             toolbar={{
                 buttons: [
-                    <FavoriteButton key="favorite" medias={medias} isOwner={isOwner} onAddTag={onAddTag} onRemoveTag={onRemoveTag}/>,
+                    <FavoriteButton key="favorite" medias={medias} favorites={favorites} onToggleFavorite={onToggleFavorite}/>,
                     'download',
                     'slideshow',
                     'close',

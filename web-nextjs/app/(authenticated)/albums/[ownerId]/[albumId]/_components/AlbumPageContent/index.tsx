@@ -4,6 +4,7 @@ import {useEffect, useMemo, useReducer} from 'react';
 import {notFound, useParams, useRouter} from 'next/navigation';
 import {Box} from '@mui/material';
 import {catalogReducer, catalogThunks, CatalogViewerState, MediaId} from '@/domains/catalog';
+import {MediaFavorites, selectMediaFavorites} from '@/domains/catalog/media-favorite';
 import {CatalogViewerPageSelection, catalogViewerPageSelector} from '@/domains/catalog/navigation/selector-catalog-viewer-page';
 import {albumUrl} from '@/domains/catalog/navigation/album-url';
 import {displayedAlbumSelector} from '@/domains/catalog/language/selector-displayedAlbum';
@@ -61,14 +62,14 @@ export function AlbumPageContent({initialState}: AlbumPageContentProps) {
             <AlbumPageContentView
                 {...selection}
                 isOwner={displayedAlbumSelector(state).displayedAlbumIdIsOwned}
+                favorites={selectMediaFavorites(state)}
                 onPlay={firstMediaHref ? () => router.push(firstMediaHref) : undefined}
                 onShare={() => displayedAlbumId && thunks.openSharingModal(displayedAlbumId)}
                 onRename={thunks.openEditNameDialog}
                 onEditDates={thunks.openEditDatesDialog}
                 onDelete={thunks.openDeleteAlbumDialog}
                 onCreateAlbum={thunks.openCreateDialog}
-                onAddTag={thunks.addTag}
-                onRemoveTag={thunks.removeTag}
+                onToggleFavorite={thunks.toggleFavorite}
             />
 
             <CreateAlbumModal
@@ -117,14 +118,14 @@ export function AlbumPageContent({initialState}: AlbumPageContentProps) {
 
 export interface AlbumPageContentViewProps extends CatalogViewerPageSelection {
     isOwner: boolean;
+    favorites: MediaFavorites;
     onPlay: (() => void) | undefined;
     onShare: () => void;
     onRename: () => void;
     onEditDates: () => void;
     onDelete: () => void;
     onCreateAlbum: () => void;
-    onAddTag: (mediaId: MediaId, tag: string) => void;
-    onRemoveTag: (mediaId: MediaId, tag: string) => void;
+    onToggleFavorite: (mediaId: MediaId) => void;
 }
 
 export function AlbumPageContentView({
@@ -136,14 +137,14 @@ export function AlbumPageContentView({
                                          nextAlbum,
                                          error,
                                          isOwner,
+                                         favorites,
                                          onPlay,
                                          onShare,
                                          onRename,
                                          onEditDates,
                                          onDelete,
                                          onCreateAlbum,
-                                         onAddTag,
-                                         onRemoveTag,
+                                         onToggleFavorite,
                                      }: AlbumPageContentViewProps) {
     if (error) {
         return <ErrorMessage error={error} title="Failed to load the album"/>;
@@ -169,7 +170,7 @@ export function AlbumPageContentView({
                     <NoMedia nextAlbum={nextAlbum} previousAlbum={previousAlbum}/>
                 ) : (
                     <>
-                        <AlbumMediaGrid albumId={displayedAlbum.albumId} medias={medias} isOwner={isOwner} onAddTag={onAddTag} onRemoveTag={onRemoveTag}/>
+                        <AlbumMediaGrid albumId={displayedAlbum.albumId} medias={medias} favorites={favorites} onToggleFavorite={onToggleFavorite}/>
                         {nextAlbum && (
                             <Box
                                 sx={{

@@ -143,7 +143,7 @@ describe("action:albumsAndMediasLoaded", () => {
     });
 
     it("returns a view with no button enabled when user is a visitor and all albums are owned by someone else", () => {
-        const visitorUser: CurrentUserInsight = {picture: "visitor-face.jpg", isOwner: false};
+        const visitorUser: CurrentUserInsight = {email: "visitor@example.com", name: "Visitor", picture: "visitor-face.jpg", isOwner: false};
         const action = albumsAndMediasLoaded({
             albums: [twoAlbums[1]],
             medias: someMediasByDays.flatMap(m => m.medias),
