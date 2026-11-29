@@ -1,68 +1,118 @@
 # Media Tagging — Design
 
-Technical direction spanning several issues. The "how". See [spec.md](./spec.md) for the "what".
+Technical direction spanning several issues. The "how". See [spec.md](./spec.md) for the "what", and
+[ADR-0007](../../docs/adr/0007-tags-belong-to-the-media-owner-favourites-are-user-likes.md) for why tags belong to
+the media owner and favorites are user likes.
 
 ## Context boundary
 
-Tagging is a **catalog** concern: a tag is an attribute of a media, which is already owner-scoped in the catalog. No ACL change is needed for v1 (owner-only writes are enforced the same way album edits are; visitor visibility is out of scope).
+Tags and favorites are **catalog** concerns: both are attributes of a media, stored on the media's partition.
+Who may *read* a favorite across owners is an **ACL** concern: it is evaluated in `pkg/acl/catalogacl`, next to
+`IsAuthorisedToViewMedia`, with the same rules.
 
-| Layer   | Component                                       | Responsibility                                                                     |
-|---------|-------------------------------------------------|------------------------------------------------------------------------------------|
-| Domain  | `pkg/catalog`                                   | Tag value object (parse/normalise), add/remove tag on a media, list medias by tag. |
-| Adapter | `pkg/catalogadapters` (dynamo)                  | Persist tag items on the media partition; query medias-by-tag via GSI.             |
-| API     | `api/lambdas`                                   | REST endpoints to add/remove a tag and list medias by tag.                         |
-| Web     | `web-nextjs/domains/catalog` + album/tags pages | Star gesture, tagging mode, Tags page + header nav.                                |
+| Layer   | Component                                       | Responsibility                                                                                       |
+|---------|-------------------------------------------------|------------------------------------------------------------------------------------------------------|
+| Domain  | `pkg/catalog`                                   | Tag value object (parse/normalise), add/remove tag, like/unlike, list medias by tag or by favorite. |
+| ACL     | `pkg/acl/catalogacl`                            | Filter a user's favorites down to the medias they can still view.                                    |
+| Adapter | `pkg/catalogadapters/catalogdynamo`             | Persist tags and favorites on the media partition; query them through `MediaByTagIndex`.            |
+| API     | `api/lambdas`                                   | Tag, like, and search endpoints; `tags` / `favoritedBy` on album medias.                             |
+| Web     | `web-nextjs/domains/catalog` + album/tags pages | Like star, tagging mode, Tags page + header nav.                                                     |
 
 ## Data model
 
-A tag is identified by its **normalised string**: lowercased, spaces removed, URL-safe; `namespace:value` split on the **first** colon; a tag with no colon is a bare tag (reserved for `favorite`). Normalising at the boundary prevents `People:Luke` / `people:luke` duplicates and lets the tag appear directly in a URL on the Tags page.
+A tag is identified by its **normalised string**: lowercased, spaces removed, URL-safe (`[a-z0-9:._-]`);
+`namespace:value` split on the **first** colon. A tag **must** have a namespace: bare tags are rejected, and
+`favorite` is reserved.
 
-Tags are stored as **one item per (media, tag)** on the media's partition, so they load alongside the media when an album is read (no `1+P` query). Each tag item carries the `MediaId` and the `AlbumId` (`Owner` + `FolderName`) so the Tags page and the future CLI download can resolve the media and its album without an extra lookup.
+Tags and favorites follow the same pattern: a **String Set on `#METADATA`** is the source of truth (loaded with the
+album, no extra query), and **one sibling item per value** feeds the shared `MediaByTagIndex` GSI. Writes are
+version-guarded as described in [ADR-0006](../../docs/adr/0006-media-tag-writes-version-guarded-not-transactional.md);
+the version counter (`TagVersion`, renamed `IndexVersion`) is shared by tags and favorites of a media.
 
-A **GSI partitioned by `{Owner}#{Tag}`** answers "all medias of a tag" in `O(matches)`, powering the Tags page and the future `dphoto download --tag`. Adding/removing a tag is one item write/delete; the GSI absorbs the write amplification — an accepted cost for cheap tag browsing.
+| PK                   | SK                | Content                                                                                                  |
+|----------------------|-------------------|----------------------------------------------------------------------------------------------------------|
+| `{OWNER}#MEDIA#{id}` | `#METADATA`       | `Tags` (String Set, owner's tags), `FavoritedBy` (String Set of `UserId`), `IndexVersion`                 |
+| `{OWNER}#MEDIA#{id}` | `TAG#{TAG}`       | Index item: `MediaByTagPK = TAG#{OWNER}#{TAG}`, `MediaByTagSK = MEDIA#{DATETIME}#{ID}`, `IndexVersion`   |
+| `{OWNER}#MEDIA#{id}` | `FAVORITE#{USER}` | Index item: `MediaByTagPK = FAVORITE#{USER}`, `MediaByTagSK = MEDIA#{DATETIME}#{ID}`, `IndexVersion`     |
 
-Exact PK/SK strings, GSI name, and projected attributes are decided during the first issue (the walking skeleton) and recorded in `DATA_MODEL.md`. The decision to store tags as sibling items of the media plus a `{Owner}#{Tag}` GSI is settled here and must not be revisited per-issue.
+- The `TAG#` and `FAVORITE#` prefixes on `MediaByTagPK` keep the two key spaces apart: owner ids and user ids are
+  both emails.
+- The GSI projects `KEYS_ONLY`: the media owner and id are read from the table `PK` (`{OWNER}#MEDIA#{id}`), so the
+  index SK does not need the owner. The GSI definition itself does not change (only the key values).
+- **No migration**: index items written with the previous `{OWNER}#{TAG}` key are never queried again, and a
+  legacy `favorite` value in `Tags` (or any value that is no longer a valid tag) is ignored on read with a WARN log.
+  Reading a media must never fail because of them.
+
+### Reading favorites (security boundary)
+
+`favorite` for user `U`:
+
+1. Query `MediaByTagIndex` on `FAVORITE#{U}`, newest first.
+2. Batch-read the candidates' `#METADATA`: drop the ones whose `FavoritedBy` no longer contains `U` (orphan
+   index item, see ADR-0006), and read their current album.
+3. Keep only the medias `U` can view — same rules as `IsAuthorisedToViewMedia`: the media belongs to `U`'s owner,
+   or `U` holds an `album:visitor` scope on its album, or a `media:visitor` scope on the media. The scopes are
+   loaded once (`ListScopesByUser`), not per media.
+4. Sort by media date DESC (then id DESC): the batch-read loses the index order.
+
+A like on a media `U` can no longer view stays in storage, hidden, and reappears if access is granted again.
 
 ### Distinct tags (decision owed)
 
-The `{Owner}#{Tag}` GSI finds medias *of* a tag, not the *set* of tags an owner has used. The Tags page switcher needs that set. Decide between a **per-owner tag-registry item** maintained on tag add/remove (one cheap read to enumerate) and an **enumeration query**. The registry is favoured for cost and read simplicity. Settled in the "list the owner's distinct tags" issue, recorded here once chosen; must not require a table scan at read time.
-
-### Future-proofing
-
-- The per-tag item holding `MediaId` + `AlbumId` and the `{Owner}#{Tag}` GSI are exactly what the CLI download-by-tag needs: no model change required later.
-- `favorite` is a plain tag in storage; only the UI special-cases it. No schema branch for favourites.
+The `TAG#{OWNER}#{TAG}` index finds medias *of* a tag, not the *set* of tags an owner has used. The Tags page
+switcher needs that set. Decide between a **per-owner tag-registry item** maintained on tag add/remove (one cheap
+read to enumerate) and an **enumeration query**. The registry is favoured for cost and read simplicity. Settled in
+the "list the owner's distinct tags" issue, recorded here once chosen; must not require a table scan at read time.
 
 ### GSI duplication
 
-Adding the `{Owner}#{Tag}` GSI touches two places until `2026-09-retire-appdynamodb-schema` lands: the CDK construct `deployments/cdk/lib/catalog/catalog-store-construct.ts` (production) **and** the legacy Go helper `pkg/awssupport/appdynamodb/create_update_table.go` (which bootstraps local/test tables). Both must carry it despite the helper's eviction notice.
+Any GSI schema change touches two places until `2026-09-retire-appdynamodb-schema` lands: the CDK construct
+`deployments/cdk/lib/catalog/catalog-store-construct.ts` and the legacy Go helper
+`pkg/awssupport/appdynamodb/create_update_table.go`.
 
 ## Client/server interface (pinned contract)
 
-Under `/api/v1`, matching existing conventions (`owner` + `mediaId` path params; authz handled by the authorizer; owner-only writes). This contract is fixed so `02.2` and `02.3` can be built against a mock in parallel with `02.1`. `{tag}` is the normalised tag string, URL-path-encoded.
+Under `/api/v1`, authorisation handled by the authorizer. `{tag}` is the normalised tag string, URL-path-encoded.
 
-### Tag type (shared JSON shape)
+### Media DTO
 
 ```json
 {
-  "tag": "people:luke",
-  "namespace": "people",
-  "value": "luke"
+  "id": "...",
+  "type": "IMAGE",
+  "filename": "...",
+  "time": "2024-01-02T10:00:00Z",
+  "source": "...",
+  "tags": [
+    "people:luke"
+  ],
+  "favoritedBy": [
+    "alice@example.com",
+    "bob@example.com"
+  ]
 }
 ```
 
-For a bare tag (`favorite`): `{ "tag": "favorite", "namespace": "", "value": "favorite" }`.
+- `tags` is only present when the current user is the owner of the media (omitted otherwise).
+- `favoritedBy` lists the `UserId` (email) of every user who liked the media, returned to anyone who can view it.
 
-### Add a tag to a media
+### Medias of an album
 
-`PUT /api/v1/owners/{owner}/medias/{mediaId}/tags/{tag}` — idempotent. `204 No Content` on success.
+`GET /api/v1/owners/{owner}/albums/{folderName}/medias` → `200`, array of Media DTO (unchanged route).
 
-### Remove a tag from a media
+### Add / remove a tag
 
-`DELETE /api/v1/owners/{owner}/medias/{mediaId}/tags/{tag}` — idempotent (removing an absent tag still `204`). `204 No Content` on success.
+`PUT` / `DELETE /api/v1/owners/{owner}/medias/{mediaId}/tags/{tag}` — owner only, idempotent, `204`. `400` if the
+tag has no namespace (`favorite` included).
 
-### List medias carrying a tag (Tags page)
+### Like / unlike a media
 
-`GET /api/v1/owners/{owner}/tags/{tag}/medias` → `200` with an array of medias. Each media uses the **existing `list-medias` `Media` DTO**, extended with its album so the grid can link back:
+`PUT` / `DELETE /api/v1/owners/{owner}/medias/{mediaId}/favorite` — adds or removes the like of the **current user**.
+Idempotent, `204`. Allowed to any user who can view the media (`IsAuthorisedToViewMedia`), with or without an owner.
+
+### Search medias by tag
+
+`GET /api/v1/medias?tags={tag}[&owner={owner}]` → `200`, array of Media DTO extended with its album, newest first:
 
 ```json
 [
@@ -76,21 +126,29 @@ For a bare tag (`favorite`): `{ "tag": "favorite", "namespace": "", "value": "fa
       "owner": "...",
       "folderName": "/2024-01_Holiday"
     },
-    "tags": [
-      "favorite",
-      "people:luke"
+    "favoritedBy": [
+      "alice@example.com"
     ]
   }
 ]
 ```
 
-### Tags on album medias
+- `tags=favorite`: medias liked by the current user, across every owner, filtered as described in
+  "Reading favorites".
+- `tags=<namespace:value>`: medias of the current user's owner carrying the tag. Another `owner`, or a user without
+  owner, gets `[]` until tags can be shared (`specs/2026-12-tag-sharing`).
+- `owner` restricts the result to the medias of this owner.
+- Only a single tag is supported: `400` otherwise. The search concept (ADR-0007) is a list of lists of tags — OR
+  of ANDs — and will be encoded in this same `tags` parameter when needed.
+- Replaces `GET /api/v1/owners/{owner}/tags/{tag}/medias`, which is removed.
 
-The existing `GET /api/v1/owners/{owner}/albums/{folderName}/medias` response gains a `"tags": ["..."]` field (array of normalised tag strings) on each media, so the grid renders the star and active-tag state without a second round-trip. This is an additive, backward-compatible change.
+### Users details
+
+`GET /api/v1/users?emails=…` (existing) resolves names and pictures of the users who liked a media.
 
 ### List the owner's distinct tags (story 05)
 
-`GET /api/v1/owners/{owner}/tags` → `200` with an array of the Tag shape above, covering every distinct tag the owner has used.
+`GET /api/v1/owners/{owner}/tags` → `200`:
 
 ```json
 {
@@ -104,21 +162,39 @@ The existing `GET /api/v1/owners/{owner}/albums/{folderName}/medias` response ga
 
 The structure of the tags as an object is to future-proof the model.
 
+## Web
+
+- `Media` (`web-nextjs/domains/catalog/language`) carries its `albumId`, its `tags`, and `favoritedBy` as
+  `UserDetails[]`: the adapter resolves the likers' details with `GET /users?emails=` (like `fetchAlbums` does for
+  `sharedWith`), falling back to the email when unknown.
+- `CurrentUserInsight` carries the current user's `email` and `name` (read from the ID token in
+  `libs/security/session-service.ts`), to know whether the user liked a media and to add their like optimistically.
+- The like actions and thunks are shared by every page holding medias (album page, Tags page): the actions work on
+  any state with `medias: MediaWithinADay[]`, the thunk implementation is shared, each page has its own thunk
+  declaration.
+- The media grid is a shared component (`web-nextjs/components/MediaGrid/`) linking each media to its own album.
+
 ## Interaction model (cross-cutting UI decision)
 
 Two distinct gestures, so the common case stays one click and the general case stays fast:
 
-- **Favorite**: an always-available star overlay on each media in the album grid; one click toggles `favorite`. Independent of tagging mode.
-- **Tagging mode** (slice 2): entered via `t` or a button, a type-ahead picker selects one active tag (autocomplete existing, create-on-the-fly, recently-used client-side quick-picks). While active, a header banner shows the tag and clicking a media toggles that tag on it ("paint" model). `ESC` or a button exits.
+- **Favorite (like)**: a star on each media in the album grid and in the viewer, for every user who can view it;
+  one click toggles the current user's like. Filled when the current user liked it; the count of likes from other
+  users is displayed next to it, their names and avatars on hover (desktop only). Independent of tagging mode.
+- **Tagging mode** (owner only): entered via `t` or a button, a type-ahead picker selects one active tag
+  (autocomplete existing, create-on-the-fly, recently-used client-side quick-picks). While active, a header banner
+  shows the tag and clicking a media toggles that tag on it ("paint" model). `ESC` or a button exits.
 
-This "pick the tag once, then paint" model is the chosen alternative to server-side multi-select; multi-select is explicitly not implemented.
+This "pick the tag once, then paint" model is the chosen alternative to server-side multi-select; multi-select is
+explicitly not implemented.
 
 ## Slicing
 
-The interaction model is the risky part, so it is explored first (a throwaway prototype) and the UI is built before/independently of the backend by coding against the pinned REST contract.
-
 1. Interaction spike — pick the tagging interaction (decision recorded below once made).
-2. Favourites, end-to-end — one story in three parallel tasks once the contract is pinned: `02.1` backend (domain + persistence + GSI + write & list-by-tag endpoints), `02.2` favourite star on the album grid, `02.3` Tags page + header nav showing favourites. `02.2`/`02.3` code against the mocked contract.
+2. Favorites, end-to-end:
+    - `02.1`, `02.2`, `07`: first implementation (owner-level `favorite` tag), done and superseded.
+    - `08` tags private to the owner, `09` backend likes, `10` backend search endpoint, `11` web like star,
+      `02.3` Tags page. Web stories code against this contract with wiremock stubs, in parallel with the backend.
 3. Chosen tagging mode wired into the album page.
 4. Tag switcher on the Tags page.
 5. List the owner's distinct tags (feeds the switcher).
@@ -126,4 +202,5 @@ The interaction model is the risky part, so it is explored first (a throwaway pr
 
 ## Chosen interaction
 
-_To be filled by the interaction spike (issue 01). Until then, the paint model in the section above is the working assumption, not a decision._
+_To be filled by the interaction spike (issue 01). Until then, the paint model in the section above is the working
+assumption, not a decision._
