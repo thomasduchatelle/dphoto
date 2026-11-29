@@ -28,7 +28,7 @@ type AlbumIndexKey struct {
 // across albums, in O(matches).
 type MediaByTagKey struct {
 	MediaByTagPK string // MediaByTagPK is {owner}#{tag}
-	MediaByTagSK string // MediaByTagSK is MEDIA#{id}, naturally unique per media
+	MediaByTagSK string // MediaByTagSK is MEDIA#{datetime}#{id}, unique per media and sorted by media date like the AlbumIndexSK
 }
 
 type AlbumRecord struct {
@@ -90,10 +90,14 @@ func TagPrimaryKey(owner ownermodel.Owner, mediaId catalog.MediaId, tag catalog.
 	}
 }
 
-func MediaByTagIndexedKey(owner ownermodel.Owner, mediaId catalog.MediaId, tag catalog.Tag) MediaByTagKey {
+func MediaByTagIndexedKeyPK(owner ownermodel.Owner, tag catalog.Tag) string {
+	return fmt.Sprintf("%s#%s", owner, tag)
+}
+
+func MediaByTagIndexedKey(owner ownermodel.Owner, tag catalog.Tag, dateTime time.Time, mediaId catalog.MediaId) MediaByTagKey {
 	return MediaByTagKey{
-		MediaByTagPK: fmt.Sprintf("%s#%s", owner, tag),
-		MediaByTagSK: fmt.Sprintf("MEDIA#%s", mediaId),
+		MediaByTagPK: MediaByTagIndexedKeyPK(owner, tag),
+		MediaByTagSK: fmt.Sprintf("MEDIA#%s#%s", dateTime.Format(IsoTime), mediaId),
 	}
 }
 
@@ -293,7 +297,7 @@ func unmarshalTags(raw []string) ([]catalog.Tag, error) {
 	return tags, nil
 }
 
-func marshalTag(owner ownermodel.Owner, mediaId catalog.MediaId, tag catalog.Tag, version int64) (map[string]types.AttributeValue, error) {
+func marshalTag(owner ownermodel.Owner, mediaId catalog.MediaId, mediaDateTime time.Time, tag catalog.Tag, version int64) (map[string]types.AttributeValue, error) {
 	if err := owner.IsValid(); err != nil {
 		return nil, errors.WithStack(err)
 	}
@@ -303,7 +307,7 @@ func marshalTag(owner ownermodel.Owner, mediaId catalog.MediaId, tag catalog.Tag
 
 	return attributevalue.MarshalMap(&TagRecord{
 		TablePk:       TagPrimaryKey(owner, mediaId, tag),
-		MediaByTagKey: MediaByTagIndexedKey(owner, mediaId, tag),
+		MediaByTagKey: MediaByTagIndexedKey(owner, tag, mediaDateTime, mediaId),
 		Id:            string(mediaId),
 		Tag:           tag.String(),
 		TagVersion:    version,
@@ -311,15 +315,16 @@ func marshalTag(owner ownermodel.Owner, mediaId catalog.MediaId, tag catalog.Tag
 }
 
 // unmarshalTagMediaId reads the media id from a MediaByTagIndex item. The index projects
-// KEYS_ONLY, so the id is derived from the MediaByTagSK (MEDIA#{id}) rather than a projected
-// attribute.
+// KEYS_ONLY, so the id is derived from the MediaByTagSK (MEDIA#{datetime}#{id}) rather than a
+// projected attribute.
 func unmarshalTagMediaId(attributes map[string]types.AttributeValue) (catalog.MediaId, error) {
 	value, ok := attributes["MediaByTagSK"].(*types.AttributeValueMemberS)
 	if !ok {
 		return "", errors.Errorf("tag index item is missing MediaByTagSK: %+v", attributes)
 	}
-	id, found := strings.CutPrefix(value.Value, "MEDIA#")
-	if !found || id == "" {
+	dateTimeAndId, found := strings.CutPrefix(value.Value, "MEDIA#")
+	_, id, hasDateTime := strings.Cut(dateTimeAndId, "#")
+	if !found || !hasDateTime || id == "" {
 		return "", errors.Errorf("tag index item has an unexpected MediaByTagSK %q", value.Value)
 	}
 	return catalog.MediaId(id), nil
