@@ -128,6 +128,22 @@ export class CatalogEndpointsConstruct extends Construct {
         });
         catalogStore.grantCatalogReadWriteAccess(tagMedia.lambda);
 
+        const favoriteMedia = new SimpleGoEndpoint(this, 'FavoriteMedia', {
+            ...endpointProps,
+            functionName: 'favorite-media',
+            routes: [
+                {
+                    path: '/api/v1/owners/{owner}/medias/{mediaId}/favorite',
+                    method: apigatewayv2.HttpMethod.PUT,
+                },
+                {
+                    path: '/api/v1/owners/{owner}/medias/{mediaId}/favorite',
+                    method: apigatewayv2.HttpMethod.DELETE,
+                }
+            ]
+        });
+        catalogStore.grantCatalogReadWriteAccess(favoriteMedia.lambda);
+
         const listMediasByTag = createSingleRouteEndpoint(this, 'ListMediasByTag', {
             ...endpointProps,
             functionName: 'list-medias-by-tag',

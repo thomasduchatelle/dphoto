@@ -2,7 +2,7 @@
 
 - Status: accepted
 - Date: 2026-11-26
-- Scope: `pkg/catalogadapters/catalogdynamo` (tag persistence) + `DATA_MODEL.md`
+- Scope: `pkg/catalogadapters/catalogdynamo` (tag and favorite persistence) + `DATA_MODEL.md`
 
 ## Context
 
@@ -26,12 +26,12 @@ Tag writes are kept **lock-free and non-transactional**, made safe with a monoto
 a compare-and-set guard on the sibling:
 
 - Every set mutation on `#METADATA` is a single atomic `UpdateItem` that both merges the tag
-  (`ADD`/`DELETE Tags :tag`) **and** bumps a counter (`ADD TagVersion :1`), returning the new value
-  via `ReturnValues: UPDATED_NEW`. Because DynamoDB serialises updates to a single item, `TagVersion`
+  (`ADD`/`DELETE Tags :tag`) **and** bumps a counter (`ADD IndexVersion :1`), returning the new value
+  via `ReturnValues: ALL_NEW`. Because DynamoDB serialises updates to a single item, `IndexVersion`
   is monotonic: the set-mutation that logically happened later always carries the higher version.
 - That version is stamped onto the `TAG#` sibling. The sibling reconcile is conditional —
-  `putTagSibling` and `deleteTagSibling` only win when
-  `attribute_not_exists(TagVersion) OR TagVersion < :v`. A stale concurrent operation can therefore
+  `putIndexSibling` and `deleteIndexSibling` only win when
+  `attribute_not_exists(IndexVersion) OR IndexVersion < :v`. A stale concurrent operation can therefore
   never clobber a sibling a newer operation owns; a lost race is a swallowed
   `ConditionalCheckFailedException` (a no-op success).
 - Ownership is enforced without a prior read: the set update carries `attribute_exists(PK)`, so a
@@ -62,7 +62,7 @@ a compare-and-set guard on the sibling:
 
 - **Accepted residual: a mid-operation crash can strand a tag.** `AddTag` updates the set first (to
   mint the version), then writes the sibling. If the process dies *between* those two calls, the tag
-  is in the source of truth with no sibling until the client retries the add (`putTagSibling`
+  is in the source of truth with no sibling until the client retries the add (`putIndexSibling`
   overwrites the missing/older sibling on the next attempt). This is a crash, not a concurrency race;
   it is far rarer than the concurrency path and self-corrects on the client's retry. We ship it over
   a transaction on purpose.
@@ -70,8 +70,12 @@ a compare-and-set guard on the sibling:
   (sibling present, truth without the tag) is dropped on read by `FindMediasByTag` and overwritten by
   the next real write of that (media, tag). The read-path truth-check is load-bearing: removing it
   would surface orphans.
-- `TagVersion` lives on `#METADATA`, shared across all of a media's tags. This is deliberate — a
+- `IndexVersion` lives on `#METADATA`, shared across all of a media's tags. This is deliberate — a
   single per-media serialisation point is what makes the version monotonic — and is harmless to the
-  album read path (`MediaRecord` has no `TagVersion` field, so the attribute is ignored on unmarshal).
+  album read path (`MediaRecord` has no `IndexVersion` field, so the attribute is ignored on unmarshal).
+- Favorites (`FavoritedBy` String Set and `FAVORITE#{USER}` siblings, see
+  [ADR-0007](0007-tags-belong-to-the-media-owner-favourites-are-user-likes.md)) are written the same
+  way and share the same `IndexVersion` counter (named `TagVersion` before favorites existed; the
+  legacy attribute is ignored and siblings without `IndexVersion` are overwritable).
 - The `MediaByTagIndex` projects `KEYS_ONLY`: the reader derives the media id from the SK and
   batch-reads `#METADATA` for the real attributes, so the GSI carries no attributes nothing reads.

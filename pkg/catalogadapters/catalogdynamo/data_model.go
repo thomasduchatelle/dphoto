@@ -7,9 +7,11 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
 	"github.com/mitchellh/mapstructure"
 	"github.com/pkg/errors"
+	log "github.com/sirupsen/logrus"
 	"github.com/thomasduchatelle/dphoto/pkg/awssupport/appdynamodb"
 	"github.com/thomasduchatelle/dphoto/pkg/catalog"
 	"github.com/thomasduchatelle/dphoto/pkg/ownermodel"
+	"github.com/thomasduchatelle/dphoto/pkg/usermodel"
 	"strings"
 	"time"
 )
@@ -24,10 +26,10 @@ type AlbumIndexKey struct {
 	AlbumIndexSK string // AlbumIndexSK identify the object within the index, and is naturally sorted
 }
 
-// MediaByTagKey is the secondary key that lists every media carrying a tag for an owner,
-// across albums, in O(matches).
+// MediaByTagKey is the secondary key that lists every media carrying a tag for an owner, or
+// favorited by a user, across albums, in O(matches).
 type MediaByTagKey struct {
-	MediaByTagPK string // MediaByTagPK is {owner}#{tag}
+	MediaByTagPK string // MediaByTagPK is TAG#{owner}#{tag} for a tag, FAVORITE#{user} for a favorite: owners and users are both emails
 	MediaByTagSK string // MediaByTagSK is MEDIA#{datetime}#{id}, unique per media and sorted by media date like the AlbumIndexSK
 }
 
@@ -66,21 +68,33 @@ type MediaRecord struct {
 	Filename      string                 // Filename is the original filename for display purpose only ; physical filename is in MediaLocationData
 	SignatureSize int
 	SignatureHash string
-	Tags          []string `dynamodbav:"Tags,stringset,omitempty"` // Tags is the source of truth of the media's tags, stored as a String Set so ADD/DELETE merge concurrent writes ; TAG# siblings are a derived index
+	Tags          []string `dynamodbav:"Tags,stringset,omitempty"`        // Tags is the source of truth of the media's tags, stored as a String Set so ADD/DELETE merge concurrent writes ; TAG# siblings are a derived index
+	FavoritedBy   []string `dynamodbav:"FavoritedBy,stringset,omitempty"` // FavoritedBy is the source of truth of the users who liked the media ; FAVORITE# siblings are a derived index
 }
 
 // TagRecord is one item per (media, tag), stored as a sibling of the media on its partition
 // (PK={owner}#MEDIA#{id}, SK=TAG#{tag}). It is a derived index item feeding the MediaByTagIndex
 // GSI to list medias of a tag across albums ; the tag set source of truth is the media's
 // #METADATA row. It carries no album reference, so moving a media between albums never touches
-// its tags. TagVersion carries the media's #METADATA TagVersion at the time it was written, so
+// its tags. IndexVersion carries the media's #METADATA IndexVersion at the time it was written, so
 // concurrent add/remove of the same tag reconcile the sibling in version order.
 type TagRecord struct {
 	appdynamodb.TablePk
 	MediaByTagKey
-	Id         string // Id is the media id the tag is attached to
-	Tag        string // Tag is the normalised tag string
-	TagVersion int64  // TagVersion is the media's #METADATA TagVersion that last wrote this sibling ; guards against a stale concurrent delete
+	Id           string // Id is the media id the tag is attached to
+	Tag          string // Tag is the normalised tag string
+	IndexVersion int64  // IndexVersion is the media's #METADATA IndexVersion that last wrote this sibling ; guards against a stale concurrent delete
+}
+
+// FavoriteRecord is one item per (media, user who liked it), stored as a sibling of the media on its
+// partition (PK={owner}#MEDIA#{id}, SK=FAVORITE#{user}). Like TagRecord, it is a derived index item
+// feeding the MediaByTagIndex GSI ; the source of truth is the FavoritedBy set of the #METADATA row.
+type FavoriteRecord struct {
+	appdynamodb.TablePk
+	MediaByTagKey
+	Id           string // Id is the media id the user liked
+	UserId       string // UserId is the user who liked the media
+	IndexVersion int64  // IndexVersion is the media's #METADATA IndexVersion that last wrote this sibling ; guards against a stale concurrent delete
 }
 
 func TagPrimaryKey(owner ownermodel.Owner, mediaId catalog.MediaId, tag catalog.Tag) appdynamodb.TablePk {
@@ -90,15 +104,37 @@ func TagPrimaryKey(owner ownermodel.Owner, mediaId catalog.MediaId, tag catalog.
 	}
 }
 
+func FavoritePrimaryKey(owner ownermodel.Owner, mediaId catalog.MediaId, userId usermodel.UserId) appdynamodb.TablePk {
+	return appdynamodb.TablePk{
+		PK: appdynamodb.MediaPrimaryKeyPK(string(owner), string(mediaId)),
+		SK: fmt.Sprintf("FAVORITE#%s", userId),
+	}
+}
+
 func MediaByTagIndexedKeyPK(owner ownermodel.Owner, tag catalog.Tag) string {
-	return fmt.Sprintf("%s#%s", owner, tag)
+	return fmt.Sprintf("TAG#%s#%s", owner, tag)
+}
+
+func MediaByFavoriteIndexedKeyPK(userId usermodel.UserId) string {
+	return fmt.Sprintf("FAVORITE#%s", userId)
 }
 
 func MediaByTagIndexedKey(owner ownermodel.Owner, tag catalog.Tag, dateTime time.Time, mediaId catalog.MediaId) MediaByTagKey {
 	return MediaByTagKey{
 		MediaByTagPK: MediaByTagIndexedKeyPK(owner, tag),
-		MediaByTagSK: fmt.Sprintf("MEDIA#%s#%s", dateTime.Format(IsoTime), mediaId),
+		MediaByTagSK: mediaByTagIndexedKeySK(dateTime, mediaId),
 	}
+}
+
+func MediaByFavoriteIndexedKey(userId usermodel.UserId, dateTime time.Time, mediaId catalog.MediaId) MediaByTagKey {
+	return MediaByTagKey{
+		MediaByTagPK: MediaByFavoriteIndexedKeyPK(userId),
+		MediaByTagSK: mediaByTagIndexedKeySK(dateTime, mediaId),
+	}
+}
+
+func mediaByTagIndexedKeySK(dateTime time.Time, mediaId catalog.MediaId) string {
+	return fmt.Sprintf("MEDIA#%s#%s", dateTime.Format(IsoTime), mediaId)
 }
 
 func AlbumPrimaryKey(owner ownermodel.Owner, folderName catalog.FolderName) appdynamodb.TablePk {
@@ -262,39 +298,52 @@ func unmarshalMediaMetaData(attributes map[string]types.AttributeValue) (*catalo
 
 	details.DateTime = data.DateTime // note: mapstructure do not support times
 
-	tags, err := unmarshalTags(data.Tags)
-	if err != nil {
-		return nil, err
-	}
-
 	media := catalog.MediaMeta{
 		Id: catalog.MediaId(data.Id),
 		Signature: catalog.MediaSignature{
 			SignatureSha256: data.SignatureHash,
 			SignatureSize:   data.SignatureSize,
 		},
-		Filename: data.Filename,
-		Type:     catalog.MediaType(data.Type),
-		Details:  details,
-		Tags:     tags,
+		Filename:    data.Filename,
+		Type:        catalog.MediaType(data.Type),
+		Details:     details,
+		Tags:        unmarshalTags(catalog.MediaId(data.Id), data.Tags),
+		FavoritedBy: unmarshalFavoritedBy(data.FavoritedBy),
 	}
 
 	return &media, nil
 }
 
-func unmarshalTags(raw []string) ([]catalog.Tag, error) {
+// unmarshalTags ignores the persisted values that are no longer valid tags (the legacy bare
+// `favorite`, see ADR-0007): reading a media must never fail because of them.
+func unmarshalTags(mediaId catalog.MediaId, raw []string) []catalog.Tag {
 	if len(raw) == 0 {
-		return nil, nil
+		return nil
 	}
 	tags := make([]catalog.Tag, 0, len(raw))
 	for _, value := range raw {
 		tag, err := catalog.NewTag(value)
 		if err != nil {
-			return nil, errors.Wrapf(err, "invalid persisted tag %q", value)
+			log.WithField("MediaId", mediaId).WithError(err).Warnf("persisted tag %q is ignored", value)
+			continue
 		}
 		tags = append(tags, tag)
 	}
-	return tags, nil
+	if len(tags) == 0 {
+		return nil
+	}
+	return tags
+}
+
+func unmarshalFavoritedBy(raw []string) []usermodel.UserId {
+	if len(raw) == 0 {
+		return nil
+	}
+	userIds := make([]usermodel.UserId, len(raw))
+	for i, value := range raw {
+		userIds[i] = usermodel.UserId(value)
+	}
+	return userIds
 }
 
 func marshalTag(owner ownermodel.Owner, mediaId catalog.MediaId, mediaDateTime time.Time, tag catalog.Tag, version int64) (map[string]types.AttributeValue, error) {
@@ -310,7 +359,24 @@ func marshalTag(owner ownermodel.Owner, mediaId catalog.MediaId, mediaDateTime t
 		MediaByTagKey: MediaByTagIndexedKey(owner, tag, mediaDateTime, mediaId),
 		Id:            string(mediaId),
 		Tag:           tag.String(),
-		TagVersion:    version,
+		IndexVersion:  version,
+	})
+}
+
+func marshalFavorite(owner ownermodel.Owner, mediaId catalog.MediaId, mediaDateTime time.Time, userId usermodel.UserId, version int64) (map[string]types.AttributeValue, error) {
+	if err := owner.IsValid(); err != nil {
+		return nil, errors.WithStack(err)
+	}
+	if isBlank(string(mediaId)) {
+		return nil, errors.Errorf("media ID is mandatory")
+	}
+
+	return attributevalue.MarshalMap(&FavoriteRecord{
+		TablePk:       FavoritePrimaryKey(owner, mediaId, userId),
+		MediaByTagKey: MediaByFavoriteIndexedKey(userId, mediaDateTime, mediaId),
+		Id:            string(mediaId),
+		UserId:        userId.Value(),
+		IndexVersion:  version,
 	})
 }
 

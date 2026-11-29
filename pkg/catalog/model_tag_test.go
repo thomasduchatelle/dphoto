@@ -11,6 +11,9 @@ func TestNewTag(t *testing.T) {
 	isEmptyTagError := func(t assert.TestingT, err error, i ...interface{}) bool {
 		return assert.ErrorIs(t, err, catalog.EmptyTagError)
 	}
+	isTagWithoutNamespaceError := func(t assert.TestingT, err error, i ...interface{}) bool {
+		return assert.ErrorIs(t, err, catalog.TagWithoutNamespaceError)
+	}
 
 	type args struct {
 		raw string
@@ -32,12 +35,14 @@ func TestNewTag(t *testing.T) {
 			wantErr:       assert.NoError,
 		},
 		{
-			name:          "it should round-trip the reserved favorite tag as a bare tag",
-			args:          args{raw: "favorite"},
-			wantNamespace: "",
-			wantValue:     "favorite",
-			wantString:    "favorite",
-			wantErr:       assert.NoError,
+			name:    "it should reject the reserved favorite as a tag without namespace",
+			args:    args{raw: "favorite"},
+			wantErr: isTagWithoutNamespaceError,
+		},
+		{
+			name:    "it should reject a bare tag without namespace",
+			args:    args{raw: "luke"},
+			wantErr: isTagWithoutNamespaceError,
 		},
 		{
 			name:          "it should lowercase an uppercased tag so People:Luke and people:luke are the same",
@@ -100,4 +105,12 @@ func TestNewTag(t *testing.T) {
 			assert.Equal(t, mustTag(tt.wantString), got, "the whole tag")
 		})
 	}
+}
+
+func mustTag(raw string) catalog.Tag {
+	tag, err := catalog.NewTag(raw)
+	if err != nil {
+		panic(err)
+	}
+	return tag
 }

@@ -91,6 +91,10 @@ describe('DPhotoApplicationStack', () => {
         const tagMediaFunction = findLambdaByRoute(template, '/api/v1/owners/{owner}/medias/{mediaId}/tags/{tag}', 'PUT');
         expect(tagMediaFunction).toBeDefined();
 
+        const favoriteMediaFunction = findLambdaByRoute(template, '/api/v1/owners/{owner}/medias/{mediaId}/favorite', 'PUT');
+        expect(favoriteMediaFunction).toBeDefined();
+        expect(findLambdaByRoute(template, '/api/v1/owners/{owner}/medias/{mediaId}/favorite', 'DELETE')).toEqual(favoriteMediaFunction);
+
         const listMediasByTagFunction = findLambdaByRoute(template, '/api/v1/owners/{owner}/tags/{tag}/medias', 'GET');
         expect(listMediasByTagFunction).toBeDefined();
 
@@ -113,6 +117,7 @@ describe('DPhotoApplicationStack', () => {
             functionName(amendNameFunction),
             functionName(randomizeCoversFunction),
             functionName(tagMediaFunction),
+            functionName(favoriteMediaFunction),
             functionName(oauthTokenEndpoint),
             functionName(oauthLogoutEndpoint),
         )).toBe('');

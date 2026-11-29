@@ -97,6 +97,12 @@ func TagServiceCase(ctx context.Context) *catalog.TagService {
 	})
 }
 
+func FavoriteServiceCase(ctx context.Context) *catalog.FavoriteService {
+	return singletons.MustSingleton(func() (*catalog.FavoriteService, error) {
+		return catalog.NewFavoriteService(CatalogRepository(ctx)), nil
+	})
+}
+
 func CoverServiceCase(ctx context.Context) *catalog.CoverService {
 	return singletons.MustSingleton(func() (*catalog.CoverService, error) {
 		repository := CatalogRepository(ctx)
