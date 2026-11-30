@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/thomasduchatelle/dphoto/api/lambdas/common"
 	"github.com/thomasduchatelle/dphoto/pkg/catalog"
 	"github.com/thomasduchatelle/dphoto/pkg/ownermodel"
 	"github.com/thomasduchatelle/dphoto/pkg/usermodel"
@@ -121,29 +122,33 @@ func TestConvertMediasForREST(t *testing.T) {
 			name: "it should return the tags of the media and the users who liked it to its owner",
 			args: args{currentUser: tony, medias: []*catalog.MediaWithAlbum{media}},
 			want: []Media{{
-				Id:          "media-1",
-				Type:        "IMAGE",
-				Filename:    "beach.jpg",
-				Time:        mediaTime,
-				Source:      "Canon EOS",
-				AlbumId:     AlbumId{Owner: "tony@stark.com", FolderName: "/2024-01_Holiday"},
-				Tags:        []string{"people:luke"},
-				Favorited:   false,
-				FavoritedBy: []string{"pepper@stark.com", "natasha@romanoff.com"},
+				Media: common.Media{
+					Id:          "media-1",
+					Type:        "IMAGE",
+					Filename:    "beach.jpg",
+					Time:        mediaTime,
+					Source:      "Canon EOS",
+					Tags:        []string{"people:luke"},
+					Favorited:   false,
+					FavoritedBy: []string{"pepper@stark.com", "natasha@romanoff.com"},
+				},
+				AlbumId: AlbumId{Owner: "tony@stark.com", FolderName: "/2024-01_Holiday"},
 			}},
 		},
 		{
 			name: "it should not return the tags to a visitor, and split their like from the likes of the other users",
 			args: args{currentUser: pepper, medias: []*catalog.MediaWithAlbum{media}},
 			want: []Media{{
-				Id:          "media-1",
-				Type:        "IMAGE",
-				Filename:    "beach.jpg",
-				Time:        mediaTime,
-				Source:      "Canon EOS",
-				AlbumId:     AlbumId{Owner: "tony@stark.com", FolderName: "/2024-01_Holiday"},
-				Favorited:   true,
-				FavoritedBy: []string{"natasha@romanoff.com"},
+				Media: common.Media{
+					Id:          "media-1",
+					Type:        "IMAGE",
+					Filename:    "beach.jpg",
+					Time:        mediaTime,
+					Source:      "Canon EOS",
+					Favorited:   true,
+					FavoritedBy: []string{"natasha@romanoff.com"},
+				},
+				AlbumId: AlbumId{Owner: "tony@stark.com", FolderName: "/2024-01_Holiday"},
 			}},
 		},
 		{

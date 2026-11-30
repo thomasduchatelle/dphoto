@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"strings"
-	"time"
 
 	"github.com/aws/aws-lambda-go/events"
 	"github.com/aws/aws-lambda-go/lambda"
@@ -27,15 +26,8 @@ type AlbumId struct {
 }
 
 type Media struct {
-	Id          string    `json:"id"`
-	Type        string    `json:"type"`
-	Filename    string    `json:"filename"`
-	Time        time.Time `json:"time"`
-	Source      string    `json:"source"`
-	AlbumId     AlbumId   `json:"albumId"`
-	Tags        []string  `json:"tags,omitempty"` // Tags are only returned to the owner of the media (ADR-0007)
-	Favorited   bool      `json:"favorited"`      // Favorited is true when the current user liked the media
-	FavoritedBy []string  `json:"favoritedBy"`    // FavoritedBy are the ids of the other users who liked the media
+	common.Media
+	AlbumId AlbumId `json:"albumId"`
 }
 
 type searchRequest struct {
@@ -99,33 +91,15 @@ func parseSearchRequest(query map[string]string) (searchRequest, error) {
 func convertMediasForREST(currentUser usermodel.CurrentUser, medias []*catalog.MediaWithAlbum) []Media {
 	resp := make([]Media, len(medias))
 	for i, media := range medias {
-		favorited, favoritedByOthers := common.SplitFavorites(currentUser.UserId, media.FavoritedBy)
 		resp[i] = Media{
-			Id:       string(media.Id),
-			Type:     string(media.Type),
-			Filename: media.Filename,
-			Time:     media.Details.DateTime,
-			Source:   strings.Join([]string{media.Details.Make, media.Details.Model}, " "),
+			Media: common.ConvertMediaForREST(currentUser, media.AlbumId.Owner, media.MediaMeta),
 			AlbumId: AlbumId{
 				Owner:      media.AlbumId.Owner.String(),
 				FolderName: media.AlbumId.FolderName.String(),
 			},
-			Favorited:   favorited,
-			FavoritedBy: favoritedByOthers,
-		}
-		if currentUser.Owner != nil && *currentUser.Owner == media.AlbumId.Owner {
-			resp[i].Tags = tagStrings(media.Tags)
 		}
 	}
 	return resp
-}
-
-func tagStrings(tags []catalog.Tag) []string {
-	result := make([]string, 0, len(tags))
-	for _, tag := range tags {
-		result = append(result, tag.String())
-	}
-	return result
 }
 
 func main() {
