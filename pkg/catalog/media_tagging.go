@@ -17,6 +17,8 @@ type TagRepository interface {
 	// RemoveTag detaches the tag from the owner's media and reconciles the index ; it is
 	// idempotent (removing an absent tag succeeds).
 	RemoveTag(ctx context.Context, owner ownermodel.Owner, mediaId MediaId, tag Tag) error
+	// FindTags returns the distinct tags carried by at least one media of the owner, ordered by name.
+	FindTags(ctx context.Context, owner ownermodel.Owner) ([]Tag, error)
 }
 
 // TagService adds and removes tags on medias. Writes are owner-only:
@@ -40,4 +42,9 @@ func (s *TagService) AddTag(ctx context.Context, owner ownermodel.Owner, mediaId
 // RemoveTag detaches the tag from the media owned by owner. It is idempotent.
 func (s *TagService) RemoveTag(ctx context.Context, owner ownermodel.Owner, mediaId MediaId, tag Tag) error {
 	return s.TagRepository.RemoveTag(ctx, owner, mediaId, tag)
+}
+
+// ListTags returns the distinct tags used by the owner, ordered by name so they are grouped by namespace.
+func (s *TagService) ListTags(ctx context.Context, owner ownermodel.Owner) ([]Tag, error) {
+	return s.TagRepository.FindTags(ctx, owner)
 }

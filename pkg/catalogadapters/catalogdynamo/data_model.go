@@ -97,6 +97,27 @@ type FavoriteRecord struct {
 	IndexVersion int64  // IndexVersion is the media's #METADATA IndexVersion that last wrote this sibling ; guards against a stale concurrent delete
 }
 
+// TagRegistryRecord is one item per distinct tag of an owner (PK={owner}#TAGS, SK=TAG#{tag}) counting the medias
+// carrying it, so the owner's tags are listed with a single query. The count only moves when a #METADATA Tags set
+// actually changes, and the item is deleted when it reaches zero: see
+// docs/adr/0009-distinct-tags-listed-from-a-counted-registry.md.
+type TagRegistryRecord struct {
+	appdynamodb.TablePk
+	Tag        string // Tag is the normalised tag string
+	MediaCount int64  // MediaCount is the number of medias of the owner carrying the tag ; transiently zero or negative when concurrent updates land out of order
+}
+
+func TagRegistryPK(owner ownermodel.Owner) string {
+	return fmt.Sprintf("%s#TAGS", owner)
+}
+
+func TagRegistryPrimaryKey(owner ownermodel.Owner, tag catalog.Tag) appdynamodb.TablePk {
+	return appdynamodb.TablePk{
+		PK: TagRegistryPK(owner),
+		SK: fmt.Sprintf("TAG#%s", tag),
+	}
+}
+
 func TagPrimaryKey(owner ownermodel.Owner, mediaId catalog.MediaId, tag catalog.Tag) appdynamodb.TablePk {
 	return appdynamodb.TablePk{
 		PK: appdynamodb.MediaPrimaryKeyPK(string(owner), string(mediaId)),

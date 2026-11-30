@@ -91,6 +91,9 @@ describe('DPhotoApplicationStack', () => {
         const tagMediaFunction = findLambdaByRoute(template, '/api/v1/owners/{owner}/medias/{mediaId}/tags/{tag}', 'PUT');
         expect(tagMediaFunction).toBeDefined();
 
+        const listTagsFunction = findLambdaByRoute(template, '/api/v1/owners/{owner}/tags', 'GET');
+        expect(listTagsFunction).toBeDefined();
+
         const favoriteMediaFunction = findLambdaByRoute(template, '/api/v1/owners/{owner}/medias/{mediaId}/favorite', 'PUT');
         expect(favoriteMediaFunction).toBeDefined();
         expect(findLambdaByRoute(template, '/api/v1/owners/{owner}/medias/{mediaId}/favorite', 'DELETE')).toEqual(favoriteMediaFunction);
@@ -108,6 +111,7 @@ describe('DPhotoApplicationStack', () => {
             functionName(listAlbumsFunction),
             functionName(listMediasFunction),
             functionName(searchMediasFunction),
+            functionName(listTagsFunction),
         )).toBe('');
         expect(fakeCatalogAccessManager.hasOnlyBeenGrantedCatalogReadWriteTo(
             functionName(createAlbumsFunction),

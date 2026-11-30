@@ -128,6 +128,14 @@ export class CatalogEndpointsConstruct extends Construct {
         });
         catalogStore.grantCatalogReadWriteAccess(tagMedia.lambda);
 
+        const listTags = createSingleRouteEndpoint(this, 'ListTags', {
+            ...endpointProps,
+            functionName: 'list-tags',
+            path: '/api/v1/owners/{owner}/tags',
+            method: apigatewayv2.HttpMethod.GET,
+        });
+        catalogStore.grantCatalogReadAccess(listTags.lambda);
+
         const favoriteMedia = new SimpleGoEndpoint(this, 'FavoriteMedia', {
             ...endpointProps,
             functionName: 'favorite-media',

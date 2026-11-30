@@ -4,7 +4,6 @@ import (
 	"context"
 	"slices"
 
-	"github.com/aws/aws-sdk-go-v2/feature/dynamodb/expression"
 	"github.com/pkg/errors"
 	"github.com/thomasduchatelle/dphoto/pkg/catalog"
 	"github.com/thomasduchatelle/dphoto/pkg/ownermodel"
@@ -15,7 +14,7 @@ import (
 // Set, then the FAVORITE# sibling is written with the version minted by that update. It is
 // idempotent, and rejects a media the owner does not have (MediaNotFoundError).
 func (r *Repository) AddFavorite(ctx context.Context, owner ownermodel.Owner, mediaId catalog.MediaId, userId usermodel.UserId) error {
-	updated, err := r.updateIndexedSet(ctx, owner, mediaId, expression.Add(expression.Name("FavoritedBy"), expression.Value(stringSet(userId.Value()))))
+	updated, err := r.addToIndexedSet(ctx, owner, mediaId, "FavoritedBy", userId.Value())
 	if err != nil {
 		return err
 	}
@@ -31,7 +30,7 @@ func (r *Repository) AddFavorite(ctx context.Context, owner ownermodel.Owner, me
 // String Set, then the FAVORITE# sibling is deleted unless a later AddFavorite claimed it. It is
 // idempotent (removing an absent like, or a like of a media that does not exist, succeeds).
 func (r *Repository) RemoveFavorite(ctx context.Context, owner ownermodel.Owner, mediaId catalog.MediaId, userId usermodel.UserId) error {
-	updated, err := r.updateIndexedSet(ctx, owner, mediaId, expression.Delete(expression.Name("FavoritedBy"), expression.Value(stringSet(userId.Value()))))
+	updated, err := r.deleteFromIndexedSet(ctx, owner, mediaId, "FavoritedBy", userId.Value())
 	if errors.Is(err, catalog.MediaNotFoundError) {
 		return nil
 	}

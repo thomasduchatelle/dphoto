@@ -57,12 +57,23 @@ the version counter (`TagVersion`, renamed `IndexVersion`) is shared by tags and
 
 A like on a media `U` can no longer view stays in storage, hidden, and reappears if access is granted again.
 
-### Distinct tags (decision owed)
+### Distinct tags
 
 The `TAG#{OWNER}#{TAG}` index finds medias *of* a tag, not the *set* of tags an owner has used. The Tags page
-switcher needs that set. Decide between a **per-owner tag-registry item** maintained on tag add/remove (one cheap
-read to enumerate) and an **enumeration query**. The registry is favoured for cost and read simplicity. Settled in
-the "list the owner's distinct tags" issue, recorded here once chosen; must not require a table scan at read time.
+switcher reads that set from a **counted tag registry**, see
+[ADR-0009](../../docs/adr/0009-distinct-tags-listed-from-a-counted-registry.md):
+
+| PK             | SK          | Content                                                           |
+|----------------|-------------|-------------------------------------------------------------------|
+| `{OWNER}#TAGS` | `TAG#{TAG}` | `Tag`, `MediaCount`: the number of the owner's medias carrying it |
+
+- `AddTag`/`RemoveTag` read the previous `#METADATA` (`ReturnValues: ALL_OLD`) of their set update: only an add
+  that changed the set counts `+1`, only a remove that changed it counts `-1` (atomic `ADD`, so concurrent changes
+  commute). The count is moved before the `TAG#` sibling is written or deleted.
+- The change that brings the count to exactly `0` deletes the item, conditionally on `MediaCount = 0`: a concurrent
+  add on another media keeps it, or recreates it.
+- Listing is one `Query` on `{OWNER}#TAGS`, keeping `MediaCount > 0` (a count is transiently `0` or negative when a
+  remove lands before the add of the same media), ordered by tag, so grouped by namespace.
 
 ### GSI duplication
 
@@ -154,7 +165,8 @@ Idempotent, `204`. Allowed to any user who can view the media (`IsAuthorisedToVi
 
 ### List the owner's distinct tags (story 05)
 
-`GET /api/v1/owners/{owner}/tags` → `200`:
+`GET /api/v1/owners/{owner}/tags` — owner only (`CanManageTags`, like tagging) → `200`, the tags ordered by name
+(grouped by namespace), `[]` when the owner has none:
 
 ```json
 {

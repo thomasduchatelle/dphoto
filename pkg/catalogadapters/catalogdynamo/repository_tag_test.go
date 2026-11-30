@@ -110,15 +110,16 @@ func TestRepository_AddTag(t *testing.T) {
 		tag     catalog.Tag
 	}
 	tests := []struct {
-		name             string
-		before           []map[string]types.AttributeValue
-		args             args
-		expectTags       map[catalog.MediaId][]string
-		expectTagIndexes []tagIndexItem
-		wantErr          assert.ErrorAssertionFunc
+		name              string
+		before            []map[string]types.AttributeValue
+		args              args
+		expectTags        map[catalog.MediaId][]string
+		expectTagIndexes  []tagIndexItem
+		expectTagRegistry map[string]int64
+		wantErr           assert.ErrorAssertionFunc
 	}{
 		{
-			name:       "it should store the tag on the media, loaded with the medias of the album, and index it under the tag of the owner",
+			name:       "it should store the tag on the media, loaded with the medias of the album, index it under the tag of the owner, and register it",
 			before:     taggedMediaContent(janMedia),
 			args:       args{owner: tagOwner, mediaId: janMedia.Id, tag: tatooine},
 			expectTags: map[catalog.MediaId][]string{janMedia.Id: {"places:tatooine"}},
@@ -129,49 +130,65 @@ func TestRepository_AddTag(t *testing.T) {
 				MediaByTagSK: "MEDIA#2024-01-02T10:00:00#" + string(janMedia.Id),
 				IndexVersion: 1,
 			}},
-			wantErr: assert.NoError,
+			expectTagRegistry: map[string]int64{"places:tatooine": 1},
+			wantErr:           assert.NoError,
 		},
 		{
-			name:             "it should keep the other tags of the media",
-			before:           taggedMediaContent(janMedia, peopleLuke),
-			args:             args{owner: tagOwner, mediaId: janMedia.Id, tag: tatooine},
-			expectTags:       map[catalog.MediaId][]string{janMedia.Id: {"people:luke", "places:tatooine"}},
-			expectTagIndexes: []tagIndexItem{tagIndexItemOf(janMedia, peopleLuke, 1), tagIndexItemOf(janMedia, tatooine, 11)},
-			wantErr:          assert.NoError,
+			name:              "it should keep the other tags of the media",
+			before:            append(taggedMediaContent(janMedia, peopleLuke), registeredTag(peopleLuke, 1)),
+			args:              args{owner: tagOwner, mediaId: janMedia.Id, tag: tatooine},
+			expectTags:        map[catalog.MediaId][]string{janMedia.Id: {"people:luke", "places:tatooine"}},
+			expectTagIndexes:  []tagIndexItem{tagIndexItemOf(janMedia, peopleLuke, 1), tagIndexItemOf(janMedia, tatooine, 11)},
+			expectTagRegistry: map[string]int64{"people:luke": 1, "places:tatooine": 1},
+			wantErr:           assert.NoError,
 		},
 		{
-			name:             "it should be idempotent when the media already carries the tag",
-			before:           taggedMediaContent(janMedia, tatooine),
-			args:             args{owner: tagOwner, mediaId: janMedia.Id, tag: tatooine},
-			expectTags:       map[catalog.MediaId][]string{janMedia.Id: {"places:tatooine"}},
-			expectTagIndexes: []tagIndexItem{tagIndexItemOf(janMedia, tatooine, 11)},
-			wantErr:          assert.NoError,
+			name:              "it should count one more media carrying a tag already carried by another media",
+			before:            slices.Concat(taggedMediaContent(janMedia), taggedMediaContent(julMedia, tatooine), []map[string]types.AttributeValue{registeredTag(tatooine, 1)}),
+			args:              args{owner: tagOwner, mediaId: janMedia.Id, tag: tatooine},
+			expectTags:        map[catalog.MediaId][]string{janMedia.Id: {"places:tatooine"}, julMedia.Id: {"places:tatooine"}},
+			expectTagIndexes:  []tagIndexItem{tagIndexItemOf(janMedia, tatooine, 1), tagIndexItemOf(julMedia, tatooine, 1)},
+			expectTagRegistry: map[string]int64{"places:tatooine": 2},
+			wantErr:           assert.NoError,
 		},
 		{
-			name:             "it should ignore the legacy 'favorite' still in the tags of the media",
-			before:           []map[string]types.AttributeValue{mediaItem(janMedia, "favorite")},
-			args:             args{owner: tagOwner, mediaId: janMedia.Id, tag: peopleLuke},
-			expectTags:       map[catalog.MediaId][]string{janMedia.Id: {"people:luke"}},
-			expectTagIndexes: []tagIndexItem{tagIndexItemOf(janMedia, peopleLuke, 11)},
-			wantErr:          assert.NoError,
+			name:              "it should be idempotent when the media already carries the tag",
+			before:            append(taggedMediaContent(janMedia, tatooine), registeredTag(tatooine, 1)),
+			args:              args{owner: tagOwner, mediaId: janMedia.Id, tag: tatooine},
+			expectTags:        map[catalog.MediaId][]string{janMedia.Id: {"places:tatooine"}},
+			expectTagIndexes:  []tagIndexItem{tagIndexItemOf(janMedia, tatooine, 11)},
+			expectTagRegistry: map[string]int64{"places:tatooine": 1},
+			wantErr:           assert.NoError,
+		},
+		{
+			name:              "it should ignore the legacy 'favorite' still in the tags of the media",
+			before:            []map[string]types.AttributeValue{mediaItem(janMedia, "favorite")},
+			args:              args{owner: tagOwner, mediaId: janMedia.Id, tag: peopleLuke},
+			expectTags:        map[catalog.MediaId][]string{janMedia.Id: {"people:luke"}},
+			expectTagIndexes:  []tagIndexItem{tagIndexItemOf(janMedia, peopleLuke, 11)},
+			expectTagRegistry: map[string]int64{"people:luke": 1},
+			wantErr:           assert.NoError,
 		},
 		{
 			name: "it should take over the index item written before the index was keyed by owner and versioned",
 			before: []map[string]types.AttributeValue{
 				mediaItem(janMedia, tatooine.String()),
 				legacyTagSibling(janMedia, tatooine),
+				registeredTag(tatooine, 1),
 			},
-			args:             args{owner: tagOwner, mediaId: janMedia.Id, tag: tatooine},
-			expectTags:       map[catalog.MediaId][]string{janMedia.Id: {"places:tatooine"}},
-			expectTagIndexes: []tagIndexItem{tagIndexItemOf(janMedia, tatooine, 11)},
-			wantErr:          assert.NoError,
+			args:              args{owner: tagOwner, mediaId: janMedia.Id, tag: tatooine},
+			expectTags:        map[catalog.MediaId][]string{janMedia.Id: {"places:tatooine"}},
+			expectTagIndexes:  []tagIndexItem{tagIndexItemOf(janMedia, tatooine, 11)},
+			expectTagRegistry: map[string]int64{"places:tatooine": 1},
+			wantErr:           assert.NoError,
 		},
 		{
-			name:             "it should reject a media the owner does not have",
-			before:           nil,
-			args:             args{owner: tagOwner, mediaId: janMedia.Id, tag: tatooine},
-			expectTags:       map[catalog.MediaId][]string{},
-			expectTagIndexes: nil,
+			name:              "it should reject a media the owner does not have",
+			before:            nil,
+			args:              args{owner: tagOwner, mediaId: janMedia.Id, tag: tatooine},
+			expectTags:        map[catalog.MediaId][]string{},
+			expectTagIndexes:  nil,
+			expectTagRegistry: map[string]int64{},
 			wantErr: func(t assert.TestingT, err error, i ...interface{}) bool {
 				return assert.ErrorIs(t, err, catalog.MediaNotFoundError, i...)
 			},
@@ -189,6 +206,7 @@ func TestRepository_AddTag(t *testing.T) {
 
 			assert.Equal(t, tt.expectTags, tagsOfAlbumMedias(t, r))
 			assert.ElementsMatch(t, tt.expectTagIndexes, tagIndexItems(t, dyn))
+			assert.Equal(t, tt.expectTagRegistry, tagRegistry(t, dyn))
 		})
 	}
 }
@@ -202,44 +220,58 @@ func TestRepository_RemoveTag(t *testing.T) {
 		tag     catalog.Tag
 	}
 	tests := []struct {
-		name             string
-		before           []map[string]types.AttributeValue
-		args             args
-		expectTags       map[catalog.MediaId][]string
-		expectTagIndexes []tagIndexItem
-		wantErr          assert.ErrorAssertionFunc
+		name              string
+		before            []map[string]types.AttributeValue
+		args              args
+		expectTags        map[catalog.MediaId][]string
+		expectTagIndexes  []tagIndexItem
+		expectTagRegistry map[string]int64
+		wantErr           assert.ErrorAssertionFunc
 	}{
 		{
-			name:             "it should remove the tag and its index item, and keep the other tags",
-			before:           taggedMediaContent(janMedia, tatooine, peopleLuke),
-			args:             args{owner: tagOwner, mediaId: janMedia.Id, tag: tatooine},
-			expectTags:       map[catalog.MediaId][]string{janMedia.Id: {"people:luke"}},
-			expectTagIndexes: []tagIndexItem{tagIndexItemOf(janMedia, peopleLuke, 2)},
-			wantErr:          assert.NoError,
+			name:              "it should remove the tag and its index item, and keep the other tags",
+			before:            append(taggedMediaContent(janMedia, tatooine, peopleLuke), registeredTag(tatooine, 1), registeredTag(peopleLuke, 1)),
+			args:              args{owner: tagOwner, mediaId: janMedia.Id, tag: tatooine},
+			expectTags:        map[catalog.MediaId][]string{janMedia.Id: {"people:luke"}},
+			expectTagIndexes:  []tagIndexItem{tagIndexItemOf(janMedia, peopleLuke, 2)},
+			expectTagRegistry: map[string]int64{"people:luke": 1},
+			wantErr:           assert.NoError,
 		},
 		{
-			name:             "it should leave no residual tag nor index item after removing the only tag",
-			before:           taggedMediaContent(janMedia, tatooine),
-			args:             args{owner: tagOwner, mediaId: janMedia.Id, tag: tatooine},
-			expectTags:       map[catalog.MediaId][]string{},
-			expectTagIndexes: nil,
-			wantErr:          assert.NoError,
+			name:              "it should leave no residual tag, index item, nor registered tag after removing the only tag",
+			before:            append(taggedMediaContent(janMedia, tatooine), registeredTag(tatooine, 1)),
+			args:              args{owner: tagOwner, mediaId: janMedia.Id, tag: tatooine},
+			expectTags:        map[catalog.MediaId][]string{},
+			expectTagIndexes:  nil,
+			expectTagRegistry: map[string]int64{},
+			wantErr:           assert.NoError,
 		},
 		{
-			name:             "it should be idempotent when the media does not carry the tag",
-			before:           taggedMediaContent(janMedia, peopleLuke),
-			args:             args{owner: tagOwner, mediaId: janMedia.Id, tag: tatooine},
-			expectTags:       map[catalog.MediaId][]string{janMedia.Id: {"people:luke"}},
-			expectTagIndexes: []tagIndexItem{tagIndexItemOf(janMedia, peopleLuke, 1)},
-			wantErr:          assert.NoError,
+			name:              "it should keep the tag registered while another media carries it",
+			before:            slices.Concat(taggedMediaContent(janMedia, tatooine), taggedMediaContent(julMedia, tatooine), []map[string]types.AttributeValue{registeredTag(tatooine, 2)}),
+			args:              args{owner: tagOwner, mediaId: janMedia.Id, tag: tatooine},
+			expectTags:        map[catalog.MediaId][]string{julMedia.Id: {"places:tatooine"}},
+			expectTagIndexes:  []tagIndexItem{tagIndexItemOf(julMedia, tatooine, 1)},
+			expectTagRegistry: map[string]int64{"places:tatooine": 1},
+			wantErr:           assert.NoError,
 		},
 		{
-			name:             "it should succeed when the media does not exist",
-			before:           nil,
-			args:             args{owner: tagOwner, mediaId: janMedia.Id, tag: tatooine},
-			expectTags:       map[catalog.MediaId][]string{},
-			expectTagIndexes: nil,
-			wantErr:          assert.NoError,
+			name:              "it should be idempotent when the media does not carry the tag",
+			before:            append(taggedMediaContent(janMedia, peopleLuke), registeredTag(peopleLuke, 1)),
+			args:              args{owner: tagOwner, mediaId: janMedia.Id, tag: tatooine},
+			expectTags:        map[catalog.MediaId][]string{janMedia.Id: {"people:luke"}},
+			expectTagIndexes:  []tagIndexItem{tagIndexItemOf(janMedia, peopleLuke, 1)},
+			expectTagRegistry: map[string]int64{"people:luke": 1},
+			wantErr:           assert.NoError,
+		},
+		{
+			name:              "it should succeed when the media does not exist",
+			before:            []map[string]types.AttributeValue{registeredTag(tatooine, 1)},
+			args:              args{owner: tagOwner, mediaId: janMedia.Id, tag: tatooine},
+			expectTags:        map[catalog.MediaId][]string{},
+			expectTagIndexes:  nil,
+			expectTagRegistry: map[string]int64{"places:tatooine": 1},
+			wantErr:           assert.NoError,
 		},
 	}
 
@@ -254,6 +286,7 @@ func TestRepository_RemoveTag(t *testing.T) {
 
 			assert.Equal(t, tt.expectTags, tagsOfAlbumMedias(t, r))
 			assert.ElementsMatch(t, tt.expectTagIndexes, tagIndexItems(t, dyn))
+			assert.Equal(t, tt.expectTagRegistry, tagRegistry(t, dyn))
 		})
 	}
 }
@@ -454,9 +487,38 @@ func tagIndexItems(t *testing.T, dyn *dynamotestutils.DynamodbTestContext) []tag
 	for _, item := range items {
 		var record tagIndexItem
 		require.NoError(t, attributevalue.UnmarshalMap(item, &record))
-		if strings.HasPrefix(record.SK, "TAG#") {
+		if strings.Contains(record.PK, "#MEDIA#") && strings.HasPrefix(record.SK, "TAG#") {
 			tags = append(tags, record)
 		}
 	}
 	return tags
+}
+
+// registeredTag is the item of the tag registry of tagOwner counting the medias carrying the tag.
+func registeredTag(tag catalog.Tag, mediaCount int64) map[string]types.AttributeValue {
+	item, err := attributevalue.MarshalMap(TagRegistryRecord{
+		TablePk:    TagRegistryPrimaryKey(tagOwner, tag),
+		Tag:        tag.String(),
+		MediaCount: mediaCount,
+	})
+	if err != nil {
+		panic(err)
+	}
+	return item
+}
+
+// tagRegistry is the count of medias of each tag registered for tagOwner.
+func tagRegistry(t *testing.T, dyn *dynamotestutils.DynamodbTestContext) map[string]int64 {
+	items, err := dyn.Got(dyn.Ctx)
+	require.NoError(t, err)
+
+	registry := make(map[string]int64)
+	for _, item := range items {
+		var record TagRegistryRecord
+		require.NoError(t, attributevalue.UnmarshalMap(item, &record))
+		if record.PK == "tony@stark.com#TAGS" {
+			registry[record.Tag] = record.MediaCount
+		}
+	}
+	return registry
 }
