@@ -41,6 +41,10 @@ Then use command `backup` to upload media in a directory, or scan to interactive
     dphoto scan /x/y/z
     dphoto backup /x/y/z
 
+Download the originals of the medias tagged from the website:
+
+    dphoto download --tag people:luke --to /x/y/luke
+
 Evaluate locally
 ---------------------------------------
 
