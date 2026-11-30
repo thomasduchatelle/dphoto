@@ -1,6 +1,6 @@
 # 10 — Backend: search medias by tag, favorites across owners
 
-Status: ready
+Status: done
 
 ## Description
 

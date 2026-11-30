@@ -68,11 +68,11 @@ Same rules as today's `supportedRoutes`:
 | `randomize-album-covers` | `POST …/owners/{owner}/albums/{folderName}/covers/refresh`          | `CanAmendAlbumDates`       |
 | `share-album`            | `PUT`, `DELETE …/owners/{owner}/albums/{folderName}/shares/{email}` | `CanShareAlbum`            |
 | `tag-media`              | `PUT`, `DELETE …/owners/{owner}/medias/{mediaId}/tags/{tag}`        | `CanManageTags`            |
-| `list-medias-by-tag`     | `GET …/owners/{owner}/tags/{tag}/medias`                            | `CanManageTags`            |
+| `search-medias`          | `GET /api/v1/medias`                                                | `AnyAuthenticatedUser`     |
 | `favorite-media`         | `PUT`, `DELETE …/owners/{owner}/medias/{mediaId}/favorite`          | `IsAuthorisedToViewMedia`  |
 | `get-media`              | `GET …/owners/{owner}/medias/{mediaId}/{filename}`                  | `IsAuthorisedToViewMedia`  |
 
-Lambdas added by in-flight features (e.g. search medias by tag, `specs/2026-11-media-tagging` story 10) follow the same pattern; the Go test catches the ones that don't.
+Lambdas added by in-flight features follow the same pattern; the Go test catches the ones that don't.
 
 ## Response codes
 

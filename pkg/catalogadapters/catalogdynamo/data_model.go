@@ -380,22 +380,6 @@ func marshalFavorite(owner ownermodel.Owner, mediaId catalog.MediaId, mediaDateT
 	})
 }
 
-// unmarshalTagMediaId reads the media id from a MediaByTagIndex item. The index projects
-// KEYS_ONLY, so the id is derived from the MediaByTagSK (MEDIA#{datetime}#{id}) rather than a
-// projected attribute.
-func unmarshalTagMediaId(attributes map[string]types.AttributeValue) (catalog.MediaId, error) {
-	value, ok := attributes["MediaByTagSK"].(*types.AttributeValueMemberS)
-	if !ok {
-		return "", errors.Errorf("tag index item is missing MediaByTagSK: %+v", attributes)
-	}
-	dateTimeAndId, found := strings.CutPrefix(value.Value, "MEDIA#")
-	_, id, hasDateTime := strings.Cut(dateTimeAndId, "#")
-	if !found || !hasDateTime || id == "" {
-		return "", errors.Errorf("tag index item has an unexpected MediaByTagSK %q", value.Value)
-	}
-	return catalog.MediaId(id), nil
-}
-
 func readMediaId(record map[string]types.AttributeValue) catalog.MediaId {
 	if id, ok := record["Id"].(*types.AttributeValueMemberS); ok && id.Value != "" {
 		return catalog.MediaId(id.Value)

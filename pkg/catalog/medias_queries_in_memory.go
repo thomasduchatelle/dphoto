@@ -2,7 +2,10 @@ package catalog
 
 import (
 	"context"
+	"slices"
+
 	"github.com/thomasduchatelle/dphoto/pkg/ownermodel"
+	"github.com/thomasduchatelle/dphoto/pkg/usermodel"
 )
 
 type InMemoryMedia struct {
@@ -44,4 +47,28 @@ func (q *MediaQueriesInMemory) FindMediaOwnership(ctx context.Context, owner own
 	}
 
 	return nil, MediaNotFoundError
+}
+
+// ListMediasByTag returns the medias of the owner carrying the tag, in the order they are stored.
+func (q *MediaQueriesInMemory) ListMediasByTag(ctx context.Context, owner ownermodel.Owner, tag Tag) ([]*MediaWithAlbum, error) {
+	var medias []*MediaWithAlbum
+	for _, media := range q.Medias {
+		if media.AlbumId.Owner == owner && slices.Contains(media.Tags, tag) {
+			medias = append(medias, &MediaWithAlbum{MediaMeta: media.MediaMeta, AlbumId: media.AlbumId})
+		}
+	}
+
+	return medias, nil
+}
+
+// ListFavoriteMedias returns the medias liked by the user, in the order they are stored.
+func (q *MediaQueriesInMemory) ListFavoriteMedias(ctx context.Context, userId usermodel.UserId) ([]*MediaWithAlbum, error) {
+	var medias []*MediaWithAlbum
+	for _, media := range q.Medias {
+		if slices.Contains(media.FavoritedBy, userId) {
+			medias = append(medias, &MediaWithAlbum{MediaMeta: media.MediaMeta, AlbumId: media.AlbumId})
+		}
+	}
+
+	return medias, nil
 }

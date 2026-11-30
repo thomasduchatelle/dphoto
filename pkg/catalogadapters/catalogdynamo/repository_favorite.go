@@ -2,6 +2,7 @@ package catalogdynamo
 
 import (
 	"context"
+	"slices"
 
 	"github.com/aws/aws-sdk-go-v2/feature/dynamodb/expression"
 	"github.com/pkg/errors"
@@ -39,4 +40,12 @@ func (r *Repository) RemoveFavorite(ctx context.Context, owner ownermodel.Owner,
 	}
 
 	return errors.Wrapf(r.deleteIndexSibling(ctx, FavoritePrimaryKey(owner, mediaId, userId), updated.IndexVersion), "failed to remove favorite of %s from media %s/%s", userId, owner, mediaId)
+}
+
+// FindFavoriteMedias returns the medias liked by the user, across owners, newest first, read from the MediaByTagIndex.
+// It does not check the user can still view them.
+func (r *Repository) FindFavoriteMedias(ctx context.Context, userId usermodel.UserId) ([]*catalog.MediaWithAlbum, error) {
+	return r.findIndexedMedias(ctx, MediaByFavoriteIndexedKeyPK(userId), func(media *catalog.MediaMeta) bool {
+		return slices.Contains(media.FavoritedBy, userId)
+	})
 }

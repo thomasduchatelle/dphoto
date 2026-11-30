@@ -2,17 +2,24 @@ package catalogdynamo
 
 import (
 	"context"
+	"slices"
+	"strings"
 	"time"
 
+	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/feature/dynamodb/attributevalue"
 	"github.com/aws/aws-sdk-go-v2/feature/dynamodb/expression"
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb"
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
 	"github.com/pkg/errors"
+	log "github.com/sirupsen/logrus"
 	"github.com/thomasduchatelle/dphoto/pkg/awssupport/appdynamodb"
+	"github.com/thomasduchatelle/dphoto/pkg/awssupport/dynamoutils"
 	"github.com/thomasduchatelle/dphoto/pkg/catalog"
 	"github.com/thomasduchatelle/dphoto/pkg/ownermodel"
 )
+
+const mediaByTagIndex = "MediaByTagIndex"
 
 // Tags and favorites are both a String Set on the media's #METADATA row (the source of truth) and
 // one sibling item per value feeding the MediaByTagIndex GSI. Both are written with the same
@@ -132,4 +139,96 @@ func newerIndexVersionCondition(version int64) (expression.Expression, error) {
 
 func stringSet(value string) *types.AttributeValueMemberSS {
 	return &types.AttributeValueMemberSS{Value: []string{value}}
+}
+
+// findIndexedMedias queries the MediaByTagIndex on one key (a tag of an owner, or the favorites of a user) in O(matches),
+// then batch-reads the #METADATA rows of the medias, read from the table PK of the index items, to attach each media's
+// metadata and the album it currently belongs to. Medias are returned newest first: the batch-read does not preserve
+// the index order, so the result is sorted again once read.
+//
+// The version-guarded sibling reconciliation (see updateIndexedSet) keeps the index consistent with the #METADATA source
+// of truth under concurrency, but a failure between the two writes can still leave an orphan sibling. A media for
+// which isIndexed is false is such an orphan: it is dropped (the truth is what the customer sees) and logged as a WARN.
+func (r *Repository) findIndexedMedias(ctx context.Context, indexPK string, isIndexed func(media *catalog.MediaMeta) bool) ([]*catalog.MediaWithAlbum, error) {
+	expr, err := expression.NewBuilder().
+		WithKeyCondition(expression.Key("MediaByTagPK").Equal(expression.Value(indexPK))).
+		Build()
+	if err != nil {
+		return nil, err
+	}
+
+	stream := dynamoutils.NewQueryStream(ctx, r.client, []*dynamodb.QueryInput{{
+		TableName:                 &r.table,
+		IndexName:                 aws.String(mediaByTagIndex),
+		ExpressionAttributeNames:  expr.Names(),
+		ExpressionAttributeValues: expr.Values(),
+		KeyConditionExpression:    expr.KeyCondition(),
+		ScanIndexForward:          aws.Bool(false),
+	}})
+
+	var keys []map[string]types.AttributeValue
+	for stream.HasNext() {
+		var sibling appdynamodb.TablePk
+		if err := attributevalue.UnmarshalMap(stream.Next(), &sibling); err != nil {
+			return nil, errors.Wrapf(err, "failed to read the table key of a %s index item", indexPK)
+		}
+		key, err := attributevalue.MarshalMap(appdynamodb.TablePk{PK: sibling.PK, SK: "#METADATA"})
+		if err != nil {
+			return nil, errors.Wrapf(err, "failed to marshal the #METADATA key of %s", sibling.PK)
+		}
+		keys = append(keys, key)
+	}
+	if err := stream.Error(); err != nil {
+		return nil, err
+	}
+
+	metadataStream := dynamoutils.NewGetStream(ctx, dynamoutils.NewGetBatchItem(r.client, r.table, ""), keys, dynamoutils.DynamoReadBatchSize)
+
+	var medias []*catalog.MediaWithAlbum
+	var drifted []catalog.MediaId
+	for metadataStream.HasNext() {
+		media, albumId, err := unmarshalMediaWithAlbum(metadataStream.Next())
+		if err != nil {
+			return nil, err
+		}
+		if !isIndexed(media) {
+			drifted = append(drifted, media.Id)
+			continue
+		}
+		medias = append(medias, &catalog.MediaWithAlbum{MediaMeta: *media, AlbumId: albumId})
+	}
+	if len(drifted) > 0 {
+		log.WithField("MediaByTagPK", indexPK).Warnf("MediaByTagIndex drift: %d media(s) returned by the GSI are no longer indexed under this key and were dropped: %v", len(drifted), drifted)
+	}
+
+	sortNewestFirst(medias)
+	return medias, metadataStream.Error()
+}
+
+// sortNewestFirst orders the medias by date DESC, then by id DESC: the reverse order of the
+// MediaByTagSK (MEDIA#{datetime}#{id}).
+func sortNewestFirst(medias []*catalog.MediaWithAlbum) {
+	slices.SortFunc(medias, func(a, b *catalog.MediaWithAlbum) int {
+		if byDate := b.Details.DateTime.Compare(a.Details.DateTime); byDate != 0 {
+			return byDate
+		}
+		return strings.Compare(string(b.Id), string(a.Id))
+	})
+}
+
+// unmarshalMediaWithAlbum reads a media's #METADATA row, returning its metadata (tags included)
+// and the album it belongs to, resolved from the AlbumIndexPK.
+func unmarshalMediaWithAlbum(item map[string]types.AttributeValue) (*catalog.MediaMeta, catalog.AlbumId, error) {
+	media, err := unmarshalMediaMetaData(item)
+	if err != nil {
+		return nil, catalog.AlbumId{}, err
+	}
+
+	albumId := catalog.AlbumId{}
+	if value, ok := item["AlbumIndexPK"].(*types.AttributeValueMemberS); ok {
+		if owner, folderName, found := strings.Cut(value.Value, "#"); found {
+			albumId = catalog.AlbumId{Owner: ownermodel.Owner(owner), FolderName: catalog.NewFolderName(folderName)}
+		}
+	}
+	return media, albumId, nil
 }

@@ -86,7 +86,8 @@ func Catalog() CatalogFactory {
 func CatalogMediaQueries(ctx context.Context) *catalog.MediaQueries {
 	return singletons.MustSingleton(func() (*catalog.MediaQueries, error) {
 		return &catalog.MediaQueries{
-			MediaReadRepository: CatalogRepository(ctx),
+			MediaReadRepository:   CatalogRepository(ctx),
+			MediaSearchRepository: CatalogRepository(ctx),
 		}, nil
 	})
 }

@@ -332,16 +332,6 @@ func TestRepository_FindMediasByTag(t *testing.T) {
 			wantErr: assert.NoError,
 		},
 		{
-			name: "it should drop an index item written without the media date in its sort key",
-			before: slices.Concat(
-				taggedMediaContent(janMedia, tatooine),
-				[]map[string]types.AttributeValue{mediaItem(julMedia, tatooine.String()), dateLessTagSibling(julMedia, tatooine)},
-			),
-			args:    args{owner: tagOwner, tag: tatooine},
-			want:    []*catalog.MediaWithAlbum{mediaWithAlbum(tagHolidays, janMedia, tatooine)},
-			wantErr: assert.NoError,
-		},
-		{
 			name:    "it should ignore the legacy 'favorite' still in the tags of the media",
 			before:  []map[string]types.AttributeValue{mediaItem(janMedia, peopleLuke.String(), "favorite"), tagSibling(janMedia, peopleLuke, 1)},
 			args:    args{owner: tagOwner, tag: peopleLuke},
@@ -420,13 +410,6 @@ func legacyTagSibling(media catalog.CreateMediaRequest, tag catalog.Tag) map[str
 	delete(item, "IndexVersion")
 	item["TagVersion"] = &types.AttributeValueMemberN{Value: "3"}
 	item["MediaByTagPK"] = &types.AttributeValueMemberS{Value: "tony@stark.com#" + tag.String()}
-	return item
-}
-
-// dateLessTagSibling is a TAG# sibling as written before its MediaByTagSK carried the media date: MEDIA#{id}.
-func dateLessTagSibling(media catalog.CreateMediaRequest, tag catalog.Tag) map[string]types.AttributeValue {
-	item := tagSibling(media, tag, 1)
-	item["MediaByTagSK"] = &types.AttributeValueMemberS{Value: "MEDIA#" + string(media.Id)}
 	return item
 }
 

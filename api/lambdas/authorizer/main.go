@@ -171,10 +171,10 @@ var supportedRoutes = []AuthorizedRoute{
 		},
 	},
 	{
-		Route: Route{Pattern: "/api/v1/owners/{owner}/tags/{tag}/medias", Method: "GET"},
+		Route: Route{Pattern: "/api/v1/medias", Method: "GET"},
 		Authorize: func(ctx context.Context, authoriser *catalogacl.CatalogAuthorizer, user usermodel.CurrentUser, pathParams map[string]string) error {
-			// list-medias-by-tag
-			return authoriser.CanManageTags(ctx, user, ownermodel.Owner(pathParams["owner"]))
+			// search-medias - no specific permission check needed (user is authenticated): the use case only returns the medias the user can view
+			return nil
 		},
 	},
 

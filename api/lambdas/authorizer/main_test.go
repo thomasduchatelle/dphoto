@@ -176,16 +176,16 @@ func TestCheckPermissions(t *testing.T) {
 			wantErr: isAnAccessForbiddenError,
 		},
 		{
-			name:    "it should GRANT the owner to list their medias by tag",
+			name:    "it should GRANT any authenticated user to search medias",
 			fields:  fields{HasPermissionPort: &aclcore.ScopeReadRepositoryInMemory{}, CatalogQueriesPort: &catalog.MediaQueriesInMemory{}},
-			args:    args{user: tony, routeKey: "GET /api/v1/owners/{owner}/tags/{tag}/medias", rawPath: "/api/v1/owners/tony@stark.com/tags/people:luke/medias"},
+			args:    args{user: pepper, routeKey: "GET /api/v1/medias", rawPath: "/api/v1/medias"},
 			wantErr: assert.NoError,
 		},
 		{
-			name:    "it should DENY another owner to list the medias by tag",
+			name:    "it should reject the removed route listing the medias of an owner by tag",
 			fields:  fields{HasPermissionPort: &aclcore.ScopeReadRepositoryInMemory{}, CatalogQueriesPort: &catalog.MediaQueriesInMemory{}},
-			args:    args{user: natasha, routeKey: "GET /api/v1/owners/{owner}/tags/{tag}/medias", rawPath: "/api/v1/owners/tony@stark.com/tags/people:luke/medias"},
-			wantErr: isAnAccessForbiddenError,
+			args:    args{user: tony, routeKey: "GET /api/v1/owners/{owner}/tags/{tag}/medias", rawPath: "/api/v1/owners/tony@stark.com/tags/people:luke/medias"},
+			wantErr: isNotAnAccessForbiddenError,
 		},
 		{
 			name:    "it should GRANT the owner of the media to like it",
