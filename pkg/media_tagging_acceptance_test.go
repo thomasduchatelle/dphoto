@@ -79,6 +79,7 @@ func (s *MediaTaggingTestSuite) Test10_ownerTagsTheirMedias_andFindsThemByTag() 
 		s.tonyFeb: {"people:luke"},
 	}, s.tagsOfAlbumMedias(ctx, s.tonyAlbum), "the medias of the album carry their tags")
 	s.Equal([]catalog.MediaId{s.tonyFeb, s.tonyJan}, s.searchByTag(ctx, s.tony, s.peopleLuke), "the search returns the tagged medias, newest first")
+	s.Equal([]catalog.Tag{s.peopleLuke, s.tatooine}, s.listTags(ctx, s.tony), "each tag is listed once, whatever the number of medias carrying it")
 }
 
 func (s *MediaTaggingTestSuite) Test20_anotherOwnerTagsWithTheSameTag_andOnlyFindsTheirOwnMedias() {
@@ -88,6 +89,7 @@ func (s *MediaTaggingTestSuite) Test20_anotherOwnerTagsWithTheSameTag_andOnlyFin
 
 	s.Equal([]catalog.MediaId{s.natashaJan}, s.searchByTag(ctx, s.natasha, s.peopleLuke), "Natasha doesn't find Tony's medias")
 	s.Equal([]catalog.MediaId{s.tonyFeb, s.tonyJan}, s.searchByTag(ctx, s.tony, s.peopleLuke), "Tony doesn't find Natasha's medias")
+	s.Equal([]catalog.Tag{s.peopleLuke}, s.listTags(ctx, s.natasha), "Natasha only lists her own tags")
 }
 
 func (s *MediaTaggingTestSuite) Test30_anotherOwnerCannotTagTheMediasOfTheOwner() {
@@ -109,6 +111,15 @@ func (s *MediaTaggingTestSuite) Test40_ownerRemovesATag_andTheMediaIsNoLongerFou
 		s.tonyJan: {"places:tatooine"},
 		s.tonyFeb: {"people:luke"},
 	}, s.tagsOfAlbumMedias(ctx, s.tonyAlbum), "the other tags of the media are kept")
+	s.Equal([]catalog.Tag{s.peopleLuke, s.tatooine}, s.listTags(ctx, s.tony), "the tag is still listed while another media carries it")
+}
+
+func (s *MediaTaggingTestSuite) Test45_ownerRemovesATagFromItsLastMedia_andTheTagIsNoLongerListed() {
+	ctx := context.Background()
+
+	s.Require().NoError(pkgfactory.TagServiceCase(ctx).RemoveTag(ctx, s.tony, s.tonyJan, s.tatooine))
+
+	s.Equal([]catalog.Tag{s.peopleLuke}, s.listTags(ctx, s.tony))
 }
 
 func (s *MediaTaggingTestSuite) Test50_twoUsersLikeAMedia_andBothSeeWhoLikedIt() {
@@ -173,6 +184,13 @@ func (s *MediaTaggingTestSuite) searchFavorites(ctx context.Context, owner owner
 	s.Require().NoError(err)
 
 	return mediaIds(medias)
+}
+
+func (s *MediaTaggingTestSuite) listTags(ctx context.Context, owner ownermodel.Owner) []catalog.Tag {
+	tags, err := pkgfactory.TagServiceCase(ctx).ListTags(ctx, owner)
+	s.Require().NoError(err)
+
+	return tags
 }
 
 func ownerUser(owner ownermodel.Owner) usermodel.CurrentUser {

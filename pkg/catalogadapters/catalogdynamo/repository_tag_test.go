@@ -48,22 +48,26 @@ func tagTestMedia(albumId catalog.AlbumId, sha256 string, filename string, dateT
 	}
 }
 
-// tagIndexItem is the projection of a TAG# sibling that matters to the MediaByTagIndex.
+// tagIndexItem is the projection of a TAG# sibling that matters to the MediaByTagIndex and the TagsByOwnerIndex.
 type tagIndexItem struct {
-	PK           string
-	SK           string
-	MediaByTagPK string
-	MediaByTagSK string
-	IndexVersion int64
+	PK            string
+	SK            string
+	MediaByTagPK  string
+	MediaByTagSK  string
+	TagsByOwnerPK string
+	TagsByOwnerSK string
+	IndexVersion  int64
 }
 
 func tagIndexItemOf(media catalog.CreateMediaRequest, tag catalog.Tag, version int64) tagIndexItem {
 	return tagIndexItem{
-		PK:           "tony@stark.com#MEDIA#" + string(media.Id),
-		SK:           "TAG#" + tag.String(),
-		MediaByTagPK: "TAG#tony@stark.com#" + tag.String(),
-		MediaByTagSK: "MEDIA#" + media.Details.DateTime.Format(IsoTime) + "#" + string(media.Id),
-		IndexVersion: version,
+		PK:            "tony@stark.com#MEDIA#" + string(media.Id),
+		SK:            "TAG#" + tag.String(),
+		MediaByTagPK:  "TAG#tony@stark.com#" + tag.String(),
+		MediaByTagSK:  "MEDIA#" + media.Details.DateTime.Format(IsoTime) + "#" + string(media.Id),
+		TagsByOwnerPK: "tony@stark.com",
+		TagsByOwnerSK: tag.String(),
+		IndexVersion:  version,
 	}
 }
 
@@ -118,16 +122,18 @@ func TestRepository_AddTag(t *testing.T) {
 		wantErr          assert.ErrorAssertionFunc
 	}{
 		{
-			name:       "it should store the tag on the media, loaded with the medias of the album, and index it under the tag of the owner",
+			name:       "it should store the tag on the media, loaded with the medias of the album, and index it under the tag of the owner and in the tags of the owner",
 			before:     taggedMediaContent(janMedia),
 			args:       args{owner: tagOwner, mediaId: janMedia.Id, tag: tatooine},
 			expectTags: map[catalog.MediaId][]string{janMedia.Id: {"places:tatooine"}},
 			expectTagIndexes: []tagIndexItem{{
-				PK:           "tony@stark.com#MEDIA#" + string(janMedia.Id),
-				SK:           "TAG#places:tatooine",
-				MediaByTagPK: "TAG#tony@stark.com#places:tatooine",
-				MediaByTagSK: "MEDIA#2024-01-02T10:00:00#" + string(janMedia.Id),
-				IndexVersion: 1,
+				PK:            "tony@stark.com#MEDIA#" + string(janMedia.Id),
+				SK:            "TAG#places:tatooine",
+				MediaByTagPK:  "TAG#tony@stark.com#places:tatooine",
+				MediaByTagSK:  "MEDIA#2024-01-02T10:00:00#" + string(janMedia.Id),
+				TagsByOwnerPK: "tony@stark.com",
+				TagsByOwnerSK: "places:tatooine",
+				IndexVersion:  1,
 			}},
 			wantErr: assert.NoError,
 		},
@@ -285,6 +291,96 @@ func TestRepository_AddTag_concurrentTagsOnTheSameMediaAllPersist(t *testing.T) 
 	assert.Len(t, tagIndexItems(t, dyn), len(tags))
 }
 
+func TestRepository_findTags(t *testing.T) {
+	dyn := dynamotestutils.NewTestContext(context.Background(), t)
+
+	peopleLeia := mustTag("people:leia")
+	yavin := mustTag("places:yavin")
+	tagSiblingOfAnotherOwner := func(tag catalog.Tag) map[string]types.AttributeValue {
+		item, err := marshalTag("natasha@romanoff.com", janMedia.Id, janMedia.Details.DateTime, tag, 1)
+		if err != nil {
+			panic(err)
+		}
+		return item
+	}
+	invalidTagSibling := func() map[string]types.AttributeValue {
+		item := tagSibling(aprMedia, peopleLuke, 1)
+		item["SK"] = &types.AttributeValueMemberS{Value: "TAG#favorite"}
+		item["TagsByOwnerSK"] = &types.AttributeValueMemberS{Value: "favorite"}
+		return item
+	}
+
+	type args struct {
+		owner    ownermodel.Owner
+		pageSize int32
+	}
+	tests := []struct {
+		name    string
+		before  []map[string]types.AttributeValue
+		args    args
+		want    []catalog.Tag
+		wantErr assert.ErrorAssertionFunc
+	}{
+		{
+			name: "it should return each tag of the owner once, ordered by name so grouped by namespace",
+			before: slices.Concat(
+				taggedMediaContent(janMedia, tatooine, peopleLuke),
+				taggedMediaContent(aprMedia, tatooine),
+				taggedMediaContent(julMedia, peopleLeia),
+			),
+			args:    args{owner: tagOwner, pageSize: tagsByOwnerPageSize},
+			want:    []catalog.Tag{peopleLeia, peopleLuke, tatooine},
+			wantErr: assert.NoError,
+		},
+		{
+			name:    "it should return no tag when the owner has not tagged any media",
+			before:  taggedMediaContent(janMedia),
+			args:    args{owner: tagOwner, pageSize: tagsByOwnerPageSize},
+			want:    nil,
+			wantErr: assert.NoError,
+		},
+		{
+			name:    "it should not return the tags of another owner",
+			before:  slices.Concat(taggedMediaContent(janMedia, tatooine), []map[string]types.AttributeValue{tagSiblingOfAnotherOwner(peopleLuke)}),
+			args:    args{owner: tagOwner, pageSize: tagsByOwnerPageSize},
+			want:    []catalog.Tag{tatooine},
+			wantErr: assert.NoError,
+		},
+		{
+			name: "it should return each tag once when the tags span several pages and a tag is carried by more medias than a page holds",
+			before: slices.Concat(
+				taggedMediaContent(janMedia, tatooine, peopleLuke),
+				taggedMediaContent(aprMedia, tatooine, peopleLuke),
+				taggedMediaContent(julMedia, tatooine, yavin),
+			),
+			args:    args{owner: tagOwner, pageSize: 2},
+			want:    []catalog.Tag{peopleLuke, tatooine, yavin},
+			wantErr: assert.NoError,
+		},
+		{
+			name:    "it should ignore an indexed value that is no longer a valid tag",
+			before:  slices.Concat(taggedMediaContent(janMedia, tatooine), []map[string]types.AttributeValue{invalidTagSibling()}),
+			args:    args{owner: tagOwner, pageSize: tagsByOwnerPageSize},
+			want:    []catalog.Tag{tatooine},
+			wantErr: assert.NoError,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dyn := dyn.Subtest(t)
+			require.NoError(t, dyn.WithDbContent(dyn.Ctx, tt.before))
+			r := &Repository{client: dyn.Client, table: dyn.Table}
+
+			got, err := r.findTags(context.Background(), tt.args.owner, tt.args.pageSize)
+			if !tt.wantErr(t, err) {
+				return
+			}
+			assert.Equal(t, tt.want, got)
+		})
+	}
+}
+
 func TestRepository_FindMediasByTag(t *testing.T) {
 	dyn := dynamotestutils.NewTestContext(context.Background(), t)
 
@@ -408,6 +504,8 @@ func TestSortNewestFirst(t *testing.T) {
 func legacyTagSibling(media catalog.CreateMediaRequest, tag catalog.Tag) map[string]types.AttributeValue {
 	item := tagSibling(media, tag, 0)
 	delete(item, "IndexVersion")
+	delete(item, "TagsByOwnerPK")
+	delete(item, "TagsByOwnerSK")
 	item["TagVersion"] = &types.AttributeValueMemberN{Value: "3"}
 	item["MediaByTagPK"] = &types.AttributeValueMemberS{Value: "tony@stark.com#" + tag.String()}
 	return item

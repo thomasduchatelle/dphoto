@@ -57,12 +57,20 @@ the version counter (`TagVersion`, renamed `IndexVersion`) is shared by tags and
 
 A like on a media `U` can no longer view stays in storage, hidden, and reappears if access is granted again.
 
-### Distinct tags (decision owed)
+### Distinct tags
 
 The `TAG#{OWNER}#{TAG}` index finds medias *of* a tag, not the *set* of tags an owner has used. The Tags page
-switcher needs that set. Decide between a **per-owner tag-registry item** maintained on tag add/remove (one cheap
-read to enumerate) and an **enumeration query**. The registry is favoured for cost and read simplicity. Settled in
-the "list the owner's distinct tags" issue, recorded here once chosen; must not require a table scan at read time.
+switcher reads that set from a second GSI on the `TAG#` siblings, see
+[ADR-0009](../../docs/adr/0009-distinct-tags-listed-from-an-owner-keyed-index.md):
+
+| Index              | PK        | SK      | Projection  |
+|--------------------|-----------|---------|-------------|
+| `TagsByOwnerIndex` | `{OWNER}` | `{TAG}` | `KEYS_ONLY` |
+
+- The key is repeated for each media carrying the tag. Nothing is added to the write path: the sibling written and
+  deleted by `AddTag`/`RemoveTag` carries the keys of both indexes.
+- Listing reads the index by pages of 100, each starting after the last tag read (`TagsByOwnerSK > :last`), so the
+  other medias of a tag are skipped. Tags come out ordered by name, so grouped by namespace.
 
 ### GSI duplication
 
@@ -154,7 +162,8 @@ Idempotent, `204`. Allowed to any user who can view the media (`IsAuthorisedToVi
 
 ### List the owner's distinct tags (story 05)
 
-`GET /api/v1/owners/{owner}/tags` → `200`:
+`GET /api/v1/owners/{owner}/tags` — owner only (`CanManageTags`, like tagging) → `200`, the tags ordered by name
+(grouped by namespace), `[]` when the owner has none:
 
 ```json
 {

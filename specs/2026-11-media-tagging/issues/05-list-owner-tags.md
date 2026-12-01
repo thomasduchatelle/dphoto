@@ -1,6 +1,6 @@
 # 05 — List the owner's distinct tags
 
-Status: ready
+Status: done
 
 ## Description
 

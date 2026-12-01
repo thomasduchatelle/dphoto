@@ -4,7 +4,7 @@ import {Construct} from 'constructs';
 import {Workload} from '../utils/workload';
 import {pinLogicalId} from '../utils/override-logical-ids';
 
-export const CatalogTableIndexes = ["AlbumIndex", "ReverseLocationIndex", "ReverseGrantIndex", "RefreshTokenExpiration", "AlbumViewByAlbumIndex", "MediaByTagIndex"];
+export const CatalogTableIndexes = ["AlbumIndex", "ReverseLocationIndex", "ReverseGrantIndex", "RefreshTokenExpiration", "AlbumViewByAlbumIndex", "MediaByTagIndex", "TagsByOwnerIndex"];
 
 export interface CatalogStoreConstructProps {
     environmentName: string;
@@ -106,6 +106,18 @@ export class CatalogStoreConstruct extends Construct {
                     },
                     sortKey: {
                         name: 'MediaByTagSK',
+                        type: dynamodb.AttributeType.STRING
+                    },
+                    projectionType: dynamodb.ProjectionType.KEYS_ONLY
+                },
+                {
+                    indexName: 'TagsByOwnerIndex',
+                    partitionKey: {
+                        name: 'TagsByOwnerPK',
+                        type: dynamodb.AttributeType.STRING
+                    },
+                    sortKey: {
+                        name: 'TagsByOwnerSK',
                         type: dynamodb.AttributeType.STRING
                     },
                     projectionType: dynamodb.ProjectionType.KEYS_ONLY

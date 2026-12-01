@@ -49,6 +49,8 @@ func CreateTableIfNecessary(ctx context.Context, table string, client *dynamodb.
 			{AttributeName: aws.String("AlbumViewIndexPK"), AttributeType: types.ScalarAttributeTypeS},
 			{AttributeName: aws.String("MediaByTagPK"), AttributeType: types.ScalarAttributeTypeS},
 			{AttributeName: aws.String("MediaByTagSK"), AttributeType: types.ScalarAttributeTypeS},
+			{AttributeName: aws.String("TagsByOwnerPK"), AttributeType: types.ScalarAttributeTypeS},
+			{AttributeName: aws.String("TagsByOwnerSK"), AttributeType: types.ScalarAttributeTypeS},
 		},
 		KeySchema: []types.KeySchemaElement{
 			{AttributeName: aws.String("PK"), KeyType: types.KeyTypeHash},
@@ -106,6 +108,15 @@ func CreateTableIfNecessary(ctx context.Context, table string, client *dynamodb.
 				KeySchema: []types.KeySchemaElement{
 					{AttributeName: aws.String("MediaByTagPK"), KeyType: types.KeyTypeHash},
 					{AttributeName: aws.String("MediaByTagSK"), KeyType: types.KeyTypeRange},
+				},
+				Projection:            &types.Projection{ProjectionType: types.ProjectionTypeKeysOnly},
+				ProvisionedThroughput: secondaryIndexProvisionedThroughput,
+			},
+			{
+				IndexName: aws.String("TagsByOwnerIndex"), // from 'catalogdynamo' tagging extension
+				KeySchema: []types.KeySchemaElement{
+					{AttributeName: aws.String("TagsByOwnerPK"), KeyType: types.KeyTypeHash},
+					{AttributeName: aws.String("TagsByOwnerSK"), KeyType: types.KeyTypeRange},
 				},
 				Projection:            &types.Projection{ProjectionType: types.ProjectionTypeKeysOnly},
 				ProvisionedThroughput: secondaryIndexProvisionedThroughput,
