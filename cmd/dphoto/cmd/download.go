@@ -26,7 +26,7 @@ var downloadCmd = &cobra.Command{
 	Short: "Download the originals of the medias carrying a tag",
 	Long: `Download the original files of every media carrying the tag, across all albums, into the target directory.
 
-Medias already present in the target directory are not downloaded again. Favorites belong to the users of the web
+Medias already present in the target directory, with the expected size, are not downloaded again. Favorites belong to the users of the web
 application: they cannot be downloaded from the command line.`,
 	Args: cobra.NoArgs,
 	Run: func(cmd *cobra.Command, args []string) {

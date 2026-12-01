@@ -17,7 +17,6 @@ func GetMediaOriginalURL(owner, mediaId string) (string, error) {
 	return storePort.SignedURL(key, DownloadUrlValidityDuration)
 }
 
-// GetMediaOriginal returns a reader on the original content of the media ; the caller must close it.
 func GetMediaOriginal(owner, mediaId string) (io.ReadCloser, error) {
 	key, err := repositoryPort.FindById(owner, mediaId)
 	if err != nil {

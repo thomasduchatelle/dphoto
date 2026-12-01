@@ -14,7 +14,10 @@ import (
 	"github.com/thomasduchatelle/dphoto/pkg/ownermodel"
 )
 
-const dateFormatInFilename = "2006-01-02_15-04-05"
+const (
+	dateFormatInFilename = "2006-01-02_15-04-05"
+	tempFilePrefix       = ".dphoto-download-"
+)
 
 type MediasByTagFinder interface {
 	ListMediasByTag(ctx context.Context, owner ownermodel.Owner, tag catalog.Tag) ([]*catalog.MediaWithAlbum, error)
@@ -64,14 +67,12 @@ func (r Report) Failures() []MediaResult {
 	return failures
 }
 
-// DownloadByTag only reads from the catalog and the archive: it writes nothing but the files in the target directory.
 type DownloadByTag struct {
 	MediasByTagFinder MediasByTagFinder
 	OriginalReader    OriginalReader
 	Listener          Listener
 }
 
-// Download copies the originals of every media of the owner carrying the tag into targetDir ; a failure on a media is reported without stopping the others.
 func (d *DownloadByTag) Download(ctx context.Context, owner ownermodel.Owner, rawTag string, targetDir string) (Report, error) {
 	tag, err := catalog.NewTag(rawTag)
 	if err != nil {
@@ -93,6 +94,11 @@ func (d *DownloadByTag) Download(ctx context.Context, owner ownermodel.Owner, ra
 		return nil, errors.Wrapf(err, "failed to create the target directory %s", targetDir)
 	}
 
+	err = removeTempFilesOfInterruptedRuns(targetDir)
+	if err != nil {
+		return nil, err
+	}
+
 	report := make(Report, 0, len(medias))
 	for _, media := range medias {
 		result := d.downloadMedia(owner, media, targetDir)
@@ -110,7 +116,7 @@ func (d *DownloadByTag) downloadMedia(owner ownermodel.Owner, media *catalog.Med
 	}
 
 	target := filepath.Join(targetDir, result.Filename)
-	if _, err := os.Stat(target); err == nil {
+	if isAlreadyDownloaded(target, media) {
 		result.Status = StatusSkipped
 		return result
 	}
@@ -123,7 +129,12 @@ func (d *DownloadByTag) downloadMedia(owner ownermodel.Owner, media *catalog.Med
 	return result
 }
 
-// writeOriginal writes in a temporary file renamed once complete: an interrupted download is never mistaken for an existing file.
+func isAlreadyDownloaded(target string, media *catalog.MediaWithAlbum) bool {
+	info, err := os.Stat(target)
+	return err == nil && info.Mode().IsRegular() && info.Size() == int64(media.Signature.SignatureSize)
+}
+
+// writeOriginal writes in a temporary file renamed once complete: a file present under the target name is never a partial download.
 func (d *DownloadByTag) writeOriginal(owner ownermodel.Owner, mediaId catalog.MediaId, target string) error {
 	reader, err := d.OriginalReader(owner.Value(), mediaId.Value())
 	if err != nil {
@@ -131,7 +142,7 @@ func (d *DownloadByTag) writeOriginal(owner ownermodel.Owner, mediaId catalog.Me
 	}
 	defer reader.Close()
 
-	temp, err := os.CreateTemp(filepath.Dir(target), ".dphoto-download-*")
+	temp, err := os.CreateTemp(filepath.Dir(target), tempFilePrefix+"*")
 	if err != nil {
 		return err
 	}
@@ -147,6 +158,25 @@ func (d *DownloadByTag) writeOriginal(owner ownermodel.Owner, mediaId catalog.Me
 		_ = os.Remove(temp.Name())
 	}
 	return err
+}
+
+// removeTempFilesOfInterruptedRuns only deletes the files created by writeOriginal: the target directory may hold anything else.
+func removeTempFilesOfInterruptedRuns(targetDir string) error {
+	entries, err := os.ReadDir(targetDir)
+	if err != nil {
+		return errors.Wrapf(err, "failed to read the target directory %s", targetDir)
+	}
+
+	for _, entry := range entries {
+		if entry.Type().IsRegular() && strings.HasPrefix(entry.Name(), tempFilePrefix) {
+			err = os.Remove(filepath.Join(targetDir, entry.Name()))
+			if err != nil {
+				return errors.Wrapf(err, "failed to remove the temporary file %s of an interrupted download", entry.Name())
+			}
+		}
+	}
+
+	return nil
 }
 
 func targetFilename(media *catalog.MediaWithAlbum) string {
