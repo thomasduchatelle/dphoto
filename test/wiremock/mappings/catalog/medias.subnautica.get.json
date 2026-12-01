@@ -12,7 +12,10 @@
         "type": "IMAGE",
         "filename": "subnautica_12.jpeg",
         "time": "2022-02-19T12:42:07",
-        "source": "pixel"
+        "source": "pixel",
+        "tags": [
+          "creature:leviathan"
+        ]
       },
       {
         "id": "013",
@@ -42,7 +45,10 @@
         "type": "IMAGE",
         "filename": "subnautica_9.jpeg",
         "time": "2022-02-20T12:42:07",
-        "source": "pixel"
+        "source": "pixel",
+        "tags": [
+          "creature:peeper"
+        ]
       },
       {
         "id": "008",
@@ -53,6 +59,10 @@
         "favoritedBy": [
           "blackwindow@avenger.com",
           "hulk@avenger.com"
+        ],
+        "tags": [
+          "creature:leviathan",
+          "place:lost-river"
         ]
       },
       {

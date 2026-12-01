@@ -1,0 +1,53 @@
+{
+  "priority": 1,
+  "request": {
+    "method": "GET",
+    "urlPath": "/api/v1/medias",
+    "queryParameters": {
+      "tags": {
+        "equalTo": "creature:leviathan"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "jsonBody": [
+      {
+        "id": "008",
+        "type": "IMAGE",
+        "filename": "subnautica_8.jpeg",
+        "time": "2022-02-20T12:42:07",
+        "source": "pixel",
+        "albumId": {
+          "owner": "tony@stark.com",
+          "folderName": "/2022-02_Subnautica"
+        },
+        "tags": [
+          "creature:leviathan",
+          "place:lost-river"
+        ],
+        "favorited": false,
+        "favoritedBy": [
+          "blackwindow@avenger.com",
+          "hulk@avenger.com"
+        ]
+      },
+      {
+        "id": "012",
+        "type": "IMAGE",
+        "filename": "subnautica_12.jpeg",
+        "time": "2022-02-19T12:42:07",
+        "source": "pixel",
+        "albumId": {
+          "owner": "tony@stark.com",
+          "folderName": "/2022-02_Subnautica"
+        },
+        "tags": [
+          "creature:leviathan"
+        ],
+        "favorited": false,
+        "favoritedBy": []
+      }
+    ]
+  }
+}

@@ -1,6 +1,6 @@
 # 04 — Tag switcher on the Tags page
 
-Status: ready
+Status: done
 
 ## Description
 

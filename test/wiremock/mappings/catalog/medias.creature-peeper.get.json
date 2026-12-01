@@ -1,0 +1,33 @@
+{
+  "priority": 1,
+  "request": {
+    "method": "GET",
+    "urlPath": "/api/v1/medias",
+    "queryParameters": {
+      "tags": {
+        "equalTo": "creature:peeper"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "jsonBody": [
+      {
+        "id": "009",
+        "type": "IMAGE",
+        "filename": "subnautica_9.jpeg",
+        "time": "2022-02-20T12:42:07",
+        "source": "pixel",
+        "albumId": {
+          "owner": "tony@stark.com",
+          "folderName": "/2022-02_Subnautica"
+        },
+        "tags": [
+          "creature:peeper"
+        ],
+        "favorited": false,
+        "favoritedBy": []
+      }
+    ]
+  }
+}

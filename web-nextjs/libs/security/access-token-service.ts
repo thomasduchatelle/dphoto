@@ -37,6 +37,7 @@ function localDevStubSession(): Parameters<typeof storeSession>[0] {
 interface AccessTokenClaims {
     expiresAt: Date
     isOwner: boolean
+    owner?: string
     aboutToExpire: boolean
 }
 
@@ -106,6 +107,7 @@ function readAccessTokenClaims(token: string): AccessTokenClaims | null {
     return {
         expiresAt,
         isOwner: !!payload["dphoto:owner"],
+        owner: payload["dphoto:owner"] || undefined,
         aboutToExpire: !expiresInMoreThanFiveMinutes(expiresAt),
     }
 }
