@@ -1,6 +1,6 @@
 # 06 — CLI: download originals by tag
 
-Status: ready
+Status: done
 
 ## Description
 

@@ -1,6 +1,9 @@
 package archive
 
-import "time"
+import (
+	"io"
+	"time"
+)
 
 const DownloadUrlValidityDuration = 5 * time.Minute
 
@@ -12,4 +15,13 @@ func GetMediaOriginalURL(owner, mediaId string) (string, error) {
 	}
 
 	return storePort.SignedURL(key, DownloadUrlValidityDuration)
+}
+
+func GetMediaOriginal(owner, mediaId string) (io.ReadCloser, error) {
+	key, err := repositoryPort.FindById(owner, mediaId)
+	if err != nil {
+		return nil, err
+	}
+
+	return storePort.Download(key)
 }
