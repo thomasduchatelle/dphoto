@@ -1,6 +1,8 @@
 # 01 — Spike: album-page tagging interaction
 
-Status: ready
+Status: done
+
+Prototype on the branch `spike/2026-11-media-tagging-interaction`; decision recorded in `specs/2026-11-media-tagging/design.md` ("Chosen interaction").
 
 ## Description
 

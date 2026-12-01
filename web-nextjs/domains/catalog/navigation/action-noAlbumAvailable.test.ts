@@ -17,6 +17,8 @@ describe("action:noAlbumAvailable", () => {
             railAlbums: [],
             displayedAlbum: undefined,
             displayedAlbumIsOwned: false,
+            taggingMode: "disabled",
+            suggestedTags: [],
             medias: [],
             mediasLoaded: true,
             mediasLoadedFromAlbumId: undefined,

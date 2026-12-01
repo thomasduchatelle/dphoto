@@ -1,15 +1,16 @@
-import {RemoveTagPort, removeTagThunk} from "./thunk-removeTag";
-import {mediaTagAdded} from "./action-mediaTagAdded";
-import {mediaTagRemoved} from "./action-mediaTagRemoved";
-import {AlbumId, MediaId} from "../language";
+import {RemoveTagPort, removeTagThunk, TaggableMedia} from "./thunk-removeTag";
+import {MediaTagAdded, mediaTagAdded} from "./action-mediaTagAdded";
+import {MediaTagRemoved, mediaTagRemoved} from "./action-mediaTagRemoved";
+import {MediaId, Owner} from "../language";
+import {twoAlbums} from "../tests/test-helper-state";
 
 class FakeRemoveTagPort implements RemoveTagPort {
-    public removed: Array<{owner: string; mediaId: MediaId; tag: string}> = [];
+    public removed: Array<{ owner: Owner, mediaId: MediaId, tag: string }> = [];
 
     constructor(private readonly shouldFail: boolean = false) {
     }
 
-    async removeTag(owner: string, mediaId: MediaId, tag: string): Promise<void> {
+    async removeTag(owner: Owner, mediaId: MediaId, tag: string): Promise<void> {
         if (this.shouldFail) {
             return Promise.reject(new Error("TEST remove failed"));
         }
@@ -17,38 +18,29 @@ class FakeRemoveTagPort implements RemoveTagPort {
     }
 }
 
-const albumId: AlbumId = {owner: "myself", folderName: "jan-25"};
+const mediaOfHerself: TaggableMedia = {albumId: twoAlbums[1].albumId, id: "media-1"};
+const owner = twoAlbums[1].albumId.owner;
 
 describe("thunk:removeTagThunk", () => {
-    it("optimistically removes the tag and calls removeTag", async () => {
+    it("should optimistically remove the tag, and remove it from the owner of the media", async () => {
         const port = new FakeRemoveTagPort();
-        const dispatched: any[] = [];
+        const dispatched: Array<MediaTagAdded | MediaTagRemoved> = [];
 
-        await removeTagThunk(dispatched.push.bind(dispatched), port, albumId, "media-1", "people:han");
+        await removeTagThunk(dispatched.push.bind(dispatched), port, mediaOfHerself, "people:han");
 
-        expect(dispatched).toEqual([mediaTagRemoved({mediaId: "media-1", tag: "people:han"})]);
-        expect(port.removed).toEqual([{owner: "myself", mediaId: "media-1", tag: "people:han"}]);
+        expect(dispatched).toEqual([mediaTagRemoved({owner, mediaId: "media-1", tag: "people:han"})]);
+        expect(port.removed).toEqual([{owner, mediaId: "media-1", tag: "people:han"}]);
     });
 
-    it("adds the optimistically removed tag back when the remove call fails", async () => {
+    it("should add the optimistically removed tag back when removing it failed", async () => {
         const port = new FakeRemoveTagPort(true);
-        const dispatched: any[] = [];
+        const dispatched: Array<MediaTagAdded | MediaTagRemoved> = [];
 
-        await removeTagThunk(dispatched.push.bind(dispatched), port, albumId, "media-1", "people:han");
+        await removeTagThunk(dispatched.push.bind(dispatched), port, mediaOfHerself, "people:han");
 
         expect(dispatched).toEqual([
-            mediaTagRemoved({mediaId: "media-1", tag: "people:han"}),
-            mediaTagAdded({mediaId: "media-1", tag: "people:han"}),
+            mediaTagRemoved({owner, mediaId: "media-1", tag: "people:han"}),
+            mediaTagAdded({owner, mediaId: "media-1", tag: "people:han"}),
         ]);
-    });
-
-    it("does nothing when no album is displayed", async () => {
-        const port = new FakeRemoveTagPort();
-        const dispatched: any[] = [];
-
-        await removeTagThunk(dispatched.push.bind(dispatched), port, undefined, "media-1", "people:han");
-
-        expect(dispatched).toEqual([]);
-        expect(port.removed).toEqual([]);
     });
 });

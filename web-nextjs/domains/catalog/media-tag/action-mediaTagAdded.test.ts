@@ -1,56 +1,36 @@
 import {mediaTagAdded} from "./action-mediaTagAdded";
-import {MediaType, MediaWithinADay} from "../language";
-import {loadedStateWithTwoAlbums} from "../tests/test-helper-state";
+import {CatalogViewerState, Media} from "../language";
+import {catalogViewerPageSelector} from "../navigation";
+import {herselfOwner, loadedStateWithTwoAlbums, someMediasByDays} from "../tests/test-helper-state";
 
-const twoMediasOnOneDay: MediaWithinADay[] = [{
-    day: new Date(2025, 0, 5),
-    medias: [
-        {
-            id: "media-1",
-            albumId: {owner: "myself", folderName: "jan-25"},
-            type: MediaType.IMAGE,
-            time: new Date("2025-01-05T12:42:00Z"),
-            uiRelativePath: "media-1/image.jpg",
-            contentPath: "/media-1.jpg",
-            thumbnailUrl: "/media-1.jpg?w=360",
-            source: "",
-            tags: [],
-            favorited: false,
-            favoritedBy: [],
-        },
-        {
-            id: "media-2",
-            albumId: {owner: "myself", folderName: "jan-25"},
-            type: MediaType.IMAGE,
-            time: new Date("2025-01-05T13:00:00Z"),
-            uiRelativePath: "media-2/image.jpg",
-            contentPath: "/media-2.jpg",
-            thumbnailUrl: "/media-2.jpg?w=360",
-            source: "",
-            tags: ["people:han"],
-            favorited: false,
-            favoritedBy: [],
-        },
-    ],
-}];
+const someMedia: Media = someMediasByDays[0].medias[0];
+const anotherMedia: Media = {...someMedia, id: "media-2", tags: ["people:han"]};
+const sameIdOfHerself: Media = {...someMedia, albumId: {owner: herselfOwner, folderName: "jan-25"}};
+
+function stateWithMedias(...medias: Media[]): CatalogViewerState {
+    return {
+        ...loadedStateWithTwoAlbums,
+        medias: [{day: someMediasByDays[0].day, medias}],
+    };
+}
 
 describe("action:mediaTagAdded", () => {
-    it("should add the tag to the targeted media only", () => {
-        const action = mediaTagAdded({mediaId: "media-1", tag: "people:han"});
+    it("should add the tag to the targeted media of the owner only", () => {
+        const action = mediaTagAdded({owner: someMedia.albumId.owner, mediaId: someMedia.id, tag: "people:han"});
 
-        const got = action.reducer({...loadedStateWithTwoAlbums, medias: twoMediasOnOneDay}, action);
+        const got = catalogViewerPageSelector(action.reducer(stateWithMedias(someMedia, anotherMedia, sameIdOfHerself), action));
 
-        expect(got.medias[0].medias.map(m => ({id: m.id, tags: m.tags}))).toEqual([
-            {id: "media-1", tags: ["people:han"]},
-            {id: "media-2", tags: ["people:han"]},
-        ]);
+        expect(got.medias).toEqual([{
+            day: someMediasByDays[0].day,
+            medias: [{...someMedia, tags: ["people:han"]}, anotherMedia, sameIdOfHerself],
+        }]);
     });
 
     it("should not duplicate the tag when the media already has it", () => {
-        const action = mediaTagAdded({mediaId: "media-2", tag: "people:han"});
+        const action = mediaTagAdded({owner: anotherMedia.albumId.owner, mediaId: anotherMedia.id, tag: "people:han"});
 
-        const got = action.reducer({...loadedStateWithTwoAlbums, medias: twoMediasOnOneDay}, action);
+        const got = catalogViewerPageSelector(action.reducer(stateWithMedias(anotherMedia), action));
 
-        expect(got.medias[0].medias.find(m => m.id === "media-2")?.tags).toEqual(["people:han"]);
+        expect(got.medias).toEqual([{day: someMediasByDays[0].day, medias: [anotherMedia]}]);
     });
 });

@@ -11,6 +11,7 @@ import {deleteDialogSelector} from '@/domains/catalog/album-delete/selector-dele
 import {editDatesDialogSelector} from '@/domains/catalog/album-edit-dates/selector-editDatesDialogSelector';
 import {editNameDialogSelector} from '@/domains/catalog/album-edit-name/selector-editNameDialogSelector';
 import {sharingDialogSelector} from '@/domains/catalog/sharing/selector-sharingDialogSelector';
+import {selectTagPickerDialog} from '@/domains/catalog/tagging-mode';
 import {newClientAdapterFactory} from '@/domains/catalog/adapters/client-adapter-factory';
 import {useSessionAwareThunks} from '@/libs/security/client';
 import {ErrorMessage} from '@/components/ErrorMessage';
@@ -26,6 +27,9 @@ import {DeleteAlbumModal} from '@/components/DeleteAlbumModal';
 import {EditDatesModal} from '../EditDatesModal';
 import {EditNameDialog} from '../EditNameDialog';
 import {ShareAlbumModal} from '@/components/ShareAlbumModal';
+import {TaggingBanner} from '../TaggingBanner';
+import {TagPickerDialog} from '../TagPickerDialog';
+import {useTaggingShortcuts} from './useTaggingShortcuts';
 
 export interface AlbumPageContentProps {
     initialState: CatalogViewerState;
@@ -40,6 +44,7 @@ export function AlbumPageContent({initialState}: AlbumPageContentProps) {
     const thunks = useSessionAwareThunks(catalogThunks, {dispatch, adapter}, state);
 
     const selection = catalogViewerPageSelector(state);
+    useTaggingShortcuts(selection.taggingMode, thunks.toggleTaggingMode, thunks.exitTaggingMode);
 
     const displayedAlbumId = selection.displayedAlbum?.albumId;
     const routeAlbumId = {owner: decodeURIComponent(params.ownerId), folderName: decodeURIComponent(params.albumId)};
@@ -66,6 +71,12 @@ export function AlbumPageContent({initialState}: AlbumPageContentProps) {
                 onDelete={thunks.openDeleteAlbumDialog}
                 onCreateAlbum={thunks.openCreateDialog}
                 onSetFavorite={thunks.setFavorite}
+                onToggleTaggingMode={thunks.toggleTaggingMode}
+                onExitTaggingMode={thunks.exitTaggingMode}
+                onActivateTag={thunks.activateTag}
+                onOpenTagPicker={thunks.openTagPicker}
+                onToggleActiveTag={thunks.toggleActiveTag}
+                onRemoveTag={thunks.removeTag}
             />
 
             <CreateAlbumModal
@@ -108,6 +119,12 @@ export function AlbumPageContent({initialState}: AlbumPageContentProps) {
                 onFolderNameEnabledChange={thunks.changeFolderNameEnabled}
                 onFolderNameChange={thunks.changeFolderName}
             />
+            <TagPickerDialog
+                {...selectTagPickerDialog(state)}
+                onClose={thunks.closeTagPicker}
+                onInputChange={thunks.changeTagPickerInput}
+                onPick={thunks.pickTag}
+            />
         </>
     );
 }
@@ -120,6 +137,12 @@ export interface AlbumPageContentViewProps extends CatalogViewerPageSelection {
     onDelete: () => void;
     onCreateAlbum: () => void;
     onSetFavorite: (media: Media, favorite: boolean) => void;
+    onToggleTaggingMode: () => void;
+    onExitTaggingMode: () => void;
+    onActivateTag: (tag: string) => void;
+    onOpenTagPicker: () => void;
+    onToggleActiveTag: (media: Media) => void;
+    onRemoveTag: (media: Media, tag: string) => void;
 }
 
 export function AlbumPageContentView({
@@ -131,6 +154,9 @@ export function AlbumPageContentView({
                                          nextAlbum,
                                          error,
                                          displayedAlbumIsOwned,
+                                         taggingMode,
+                                         activeTag,
+                                         suggestedTags,
                                          onPlay,
                                          onShare,
                                          onRename,
@@ -138,6 +164,12 @@ export function AlbumPageContentView({
                                          onDelete,
                                          onCreateAlbum,
                                          onSetFavorite,
+                                         onToggleTaggingMode,
+                                         onExitTaggingMode,
+                                         onActivateTag,
+                                         onOpenTagPicker,
+                                         onToggleActiveTag,
+                                         onRemoveTag,
                                      }: AlbumPageContentViewProps) {
     if (error) {
         return <ErrorMessage error={error} title="Failed to load the album"/>;
@@ -152,6 +184,8 @@ export function AlbumPageContentView({
                     album={displayedAlbum}
                     isOwner={displayedAlbumIsOwned}
                     playHref={firstMediaHref}
+                    taggingMode={taggingMode}
+                    onToggleTaggingMode={onToggleTaggingMode}
                     onShare={onShare}
                     onRename={onRename}
                     onEditDates={onEditDates}
@@ -159,11 +193,25 @@ export function AlbumPageContentView({
                     onCreateAlbum={onCreateAlbum}
                 />
 
+                {taggingMode === 'active' && (
+                    <TaggingBanner
+                        activeTag={activeTag}
+                        suggestedTags={suggestedTags}
+                        onActivateTag={onActivateTag}
+                        onOpenTagPicker={onOpenTagPicker}
+                        onExit={onExitTaggingMode}
+                    />
+                )}
+
                 {medias.length === 0 || !displayedAlbum ? (
                     <NoMedia nextAlbum={nextAlbum} previousAlbum={previousAlbum}/>
                 ) : (
                     <>
-                        <MediaGrid medias={medias} onSetFavorite={onSetFavorite}/>
+                        <MediaGrid
+                            medias={medias}
+                            onSetFavorite={onSetFavorite}
+                            tagging={{taggingMode, activeTag, onToggleActiveTag, onRemoveTag}}
+                        />
                         {nextAlbum && (
                             <Box
                                 sx={{
@@ -184,7 +232,9 @@ export function AlbumPageContentView({
             <PreviousAlbumBanner album={previousAlbum}/>
             <AlbumActionsFab
                 isOwner={displayedAlbumIsOwned}
+                taggingMode={taggingMode}
                 onPlay={onPlay}
+                onToggleTaggingMode={onToggleTaggingMode}
                 onShare={onShare}
                 onRename={onRename}
                 onEditDates={onEditDates}

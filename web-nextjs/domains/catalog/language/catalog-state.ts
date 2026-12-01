@@ -14,6 +14,7 @@ export interface CatalogViewerState {
     albumsLoaded: boolean
     mediasLoaded: boolean
     dialog?: CatalogDialog
+    tagging: Tagging
 }
 
 export interface CurrentUserInsight {
@@ -48,6 +49,13 @@ export interface Media {
     tags: string[] // tags are the normalised tag strings attached to the media (e.g. "people:luke")
     favorited: boolean // favorited is true when the current user liked the media
     favoritedBy: UserDetails[] // favoritedBy are the other users who liked the media
+}
+
+export interface Tagging {
+    enabled: boolean // enabled is true when the owner is in tagging mode
+    activeTag?: string // activeTag is toggled on the medias clicked in tagging mode
+    recentTags: string[] // recentTags are the tags used during this page session, most recent first
+    ownerTags: string[] // ownerTags are the tags already used by the owner of the displayed album
 }
 
 export interface MediaWithinADay {
@@ -195,7 +203,17 @@ export interface EditNameDialog extends NameEditBase {
     isLoading: boolean
 }
 
-export type CatalogDialog = CreateDialog | EditDatesDialog | DeleteDialog | ShareDialog | EditNameDialog;
+export interface TagPickerDialog {
+    type: "TagPickerDialog"
+    input: string
+    error?: string
+}
+
+export type CatalogDialog = CreateDialog | EditDatesDialog | DeleteDialog | ShareDialog | EditNameDialog | TagPickerDialog;
+
+export function isTagPickerDialog(dialog: CatalogDialog | undefined): dialog is TagPickerDialog {
+    return dialog?.type === "TagPickerDialog";
+}
 
 export function isEditDatesDialog(dialog: CatalogDialog | undefined): dialog is EditDatesDialog {
     return dialog?.type === "EditDatesDialog";

@@ -72,6 +72,7 @@ describe("action:mediaLoadFailed", () => {
             albums: twoAlbums,
             displayedAlbum: twoAlbums[1],
             displayedAlbumIsOwned: false,
+            taggingMode: "disabled",
             previousAlbum: undefined,
             nextAlbum: twoAlbums[0],
             medias: [],
