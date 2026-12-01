@@ -60,20 +60,17 @@ A like on a media `U` can no longer view stays in storage, hidden, and reappears
 ### Distinct tags
 
 The `TAG#{OWNER}#{TAG}` index finds medias *of* a tag, not the *set* of tags an owner has used. The Tags page
-switcher reads that set from a **counted tag registry**, see
-[ADR-0009](../../docs/adr/0009-distinct-tags-listed-from-a-counted-registry.md):
+switcher reads that set from a second GSI on the `TAG#` siblings, see
+[ADR-0009](../../docs/adr/0009-distinct-tags-listed-from-an-owner-keyed-index.md):
 
-| PK             | SK          | Content                                                           |
-|----------------|-------------|-------------------------------------------------------------------|
-| `{OWNER}#TAGS` | `TAG#{TAG}` | `Tag`, `MediaCount`: the number of the owner's medias carrying it |
+| Index              | PK        | SK      | Projection  |
+|--------------------|-----------|---------|-------------|
+| `TagsByOwnerIndex` | `{OWNER}` | `{TAG}` | `KEYS_ONLY` |
 
-- `AddTag`/`RemoveTag` read the previous `#METADATA` (`ReturnValues: ALL_OLD`) of their set update: only an add
-  that changed the set counts `+1`, only a remove that changed it counts `-1` (atomic `ADD`, so concurrent changes
-  commute). The count is moved before the `TAG#` sibling is written or deleted.
-- The change that brings the count to exactly `0` deletes the item, conditionally on `MediaCount = 0`: a concurrent
-  add on another media keeps it, or recreates it.
-- Listing is one `Query` on `{OWNER}#TAGS`, keeping `MediaCount > 0` (a count is transiently `0` or negative when a
-  remove lands before the add of the same media), ordered by tag, so grouped by namespace.
+- The key is repeated for each media carrying the tag. Nothing is added to the write path: the sibling written and
+  deleted by `AddTag`/`RemoveTag` carries the keys of both indexes.
+- Listing reads the index by pages of 100, each starting after the last tag read (`TagsByOwnerSK > :last`), so the
+  other medias of a tag are skipped. Tags come out ordered by name, so grouped by namespace.
 
 ### GSI duplication
 

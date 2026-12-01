@@ -33,6 +33,14 @@ type MediaByTagKey struct {
 	MediaByTagSK string // MediaByTagSK is MEDIA#{datetime}#{id}, unique per media and sorted by media date like the AlbumIndexSK
 }
 
+// TagsByOwnerKey is the secondary key that lists the distinct tags of an owner. It is carried by every TAG# sibling, so
+// the same key is repeated for each media carrying the tag: see
+// docs/adr/0009-distinct-tags-listed-from-an-owner-keyed-index.md.
+type TagsByOwnerKey struct {
+	TagsByOwnerPK string // TagsByOwnerPK is the owner
+	TagsByOwnerSK string // TagsByOwnerSK is the tag, so the tags are sorted by name, grouped by namespace
+}
+
 type AlbumRecord struct {
 	appdynamodb.TablePk
 	AlbumIndexKey
@@ -74,13 +82,15 @@ type MediaRecord struct {
 
 // TagRecord is one item per (media, tag), stored as a sibling of the media on its partition
 // (PK={owner}#MEDIA#{id}, SK=TAG#{tag}). It is a derived index item feeding the MediaByTagIndex
-// GSI to list medias of a tag across albums ; the tag set source of truth is the media's
-// #METADATA row. It carries no album reference, so moving a media between albums never touches
-// its tags. IndexVersion carries the media's #METADATA IndexVersion at the time it was written, so
-// concurrent add/remove of the same tag reconcile the sibling in version order.
+// GSI to list medias of a tag across albums, and the TagsByOwnerIndex GSI to list the distinct tags
+// of an owner ; the tag set source of truth is the media's #METADATA row. It carries no album
+// reference, so moving a media between albums never touches its tags. IndexVersion carries the
+// media's #METADATA IndexVersion at the time it was written, so concurrent add/remove of the same
+// tag reconcile the sibling in version order.
 type TagRecord struct {
 	appdynamodb.TablePk
 	MediaByTagKey
+	TagsByOwnerKey
 	Id           string // Id is the media id the tag is attached to
 	Tag          string // Tag is the normalised tag string
 	IndexVersion int64  // IndexVersion is the media's #METADATA IndexVersion that last wrote this sibling ; guards against a stale concurrent delete
@@ -95,27 +105,6 @@ type FavoriteRecord struct {
 	Id           string // Id is the media id the user liked
 	UserId       string // UserId is the user who liked the media
 	IndexVersion int64  // IndexVersion is the media's #METADATA IndexVersion that last wrote this sibling ; guards against a stale concurrent delete
-}
-
-// TagRegistryRecord is one item per distinct tag of an owner (PK={owner}#TAGS, SK=TAG#{tag}) counting the medias
-// carrying it, so the owner's tags are listed with a single query. The count only moves when a #METADATA Tags set
-// actually changes, and the item is deleted when it reaches zero: see
-// docs/adr/0009-distinct-tags-listed-from-a-counted-registry.md.
-type TagRegistryRecord struct {
-	appdynamodb.TablePk
-	Tag        string // Tag is the normalised tag string
-	MediaCount int64  // MediaCount is the number of medias of the owner carrying the tag ; transiently zero or negative when concurrent updates land out of order
-}
-
-func TagRegistryPK(owner ownermodel.Owner) string {
-	return fmt.Sprintf("%s#TAGS", owner)
-}
-
-func TagRegistryPrimaryKey(owner ownermodel.Owner, tag catalog.Tag) appdynamodb.TablePk {
-	return appdynamodb.TablePk{
-		PK: TagRegistryPK(owner),
-		SK: fmt.Sprintf("TAG#%s", tag),
-	}
 }
 
 func TagPrimaryKey(owner ownermodel.Owner, mediaId catalog.MediaId, tag catalog.Tag) appdynamodb.TablePk {
@@ -144,6 +133,13 @@ func MediaByTagIndexedKey(owner ownermodel.Owner, tag catalog.Tag, dateTime time
 	return MediaByTagKey{
 		MediaByTagPK: MediaByTagIndexedKeyPK(owner, tag),
 		MediaByTagSK: mediaByTagIndexedKeySK(dateTime, mediaId),
+	}
+}
+
+func TagsByOwnerIndexedKey(owner ownermodel.Owner, tag catalog.Tag) TagsByOwnerKey {
+	return TagsByOwnerKey{
+		TagsByOwnerPK: owner.Value(),
+		TagsByOwnerSK: tag.String(),
 	}
 }
 
@@ -376,11 +372,12 @@ func marshalTag(owner ownermodel.Owner, mediaId catalog.MediaId, mediaDateTime t
 	}
 
 	return attributevalue.MarshalMap(&TagRecord{
-		TablePk:       TagPrimaryKey(owner, mediaId, tag),
-		MediaByTagKey: MediaByTagIndexedKey(owner, tag, mediaDateTime, mediaId),
-		Id:            string(mediaId),
-		Tag:           tag.String(),
-		IndexVersion:  version,
+		TablePk:        TagPrimaryKey(owner, mediaId, tag),
+		MediaByTagKey:  MediaByTagIndexedKey(owner, tag, mediaDateTime, mediaId),
+		TagsByOwnerKey: TagsByOwnerIndexedKey(owner, tag),
+		Id:             string(mediaId),
+		Tag:            tag.String(),
+		IndexVersion:   version,
 	})
 }
 

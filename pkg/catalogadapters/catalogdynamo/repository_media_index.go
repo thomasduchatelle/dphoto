@@ -30,25 +30,13 @@ const mediaByTagIndex = "MediaByTagIndex"
 type updatedMediaIndex struct {
 	IndexVersion int64
 	DateTime     time.Time
-	WasMember    bool `dynamodbav:"-"` // WasMember is true when the value was in the set before the update: the update changed the set only if it differs from the operation
-}
-
-// addToIndexedSet adds the member to the String Set setAttribute of the media's #METADATA row (see updateIndexedSet).
-func (r *Repository) addToIndexedSet(ctx context.Context, owner ownermodel.Owner, mediaId catalog.MediaId, setAttribute, member string) (*updatedMediaIndex, error) {
-	return r.updateIndexedSet(ctx, owner, mediaId, setAttribute, member, expression.Add(expression.Name(setAttribute), expression.Value(stringSet(member))))
-}
-
-// deleteFromIndexedSet removes the member from the String Set setAttribute of the media's #METADATA row (see updateIndexedSet).
-func (r *Repository) deleteFromIndexedSet(ctx context.Context, owner ownermodel.Owner, mediaId catalog.MediaId, setAttribute, member string) (*updatedMediaIndex, error) {
-	return r.updateIndexedSet(ctx, owner, mediaId, setAttribute, member, expression.Delete(expression.Name(setAttribute), expression.Value(stringSet(member))))
 }
 
 // updateIndexedSet applies a String Set update (ADD or DELETE) to the media's #METADATA row and
-// atomically bumps its IndexVersion, returning the new version, the media date (used to sort the
-// sibling in the index), and whether the member was in the set before the update. The update is
-// guarded by attribute_exists(PK) so an absent (not owned) media is rejected as MediaNotFoundError
-// rather than created.
-func (r *Repository) updateIndexedSet(ctx context.Context, owner ownermodel.Owner, mediaId catalog.MediaId, setAttribute, member string, setUpdate expression.UpdateBuilder) (*updatedMediaIndex, error) {
+// atomically bumps its IndexVersion, returning the new version and the media date (used to sort the
+// sibling in the index). The update is guarded by attribute_exists(PK) so an absent (not owned) media
+// is rejected as MediaNotFoundError rather than created.
+func (r *Repository) updateIndexedSet(ctx context.Context, owner ownermodel.Owner, mediaId catalog.MediaId, setUpdate expression.UpdateBuilder) (*updatedMediaIndex, error) {
 	key, err := attributevalue.MarshalMap(MediaPrimaryKey(owner, mediaId))
 	if err != nil {
 		return nil, errors.Wrapf(err, "failed to marshal media key %s/%s", owner, mediaId)
@@ -70,7 +58,7 @@ func (r *Repository) updateIndexedSet(ctx context.Context, owner ownermodel.Owne
 		ConditionExpression:       expr.Condition(),
 		ExpressionAttributeNames:  expr.Names(),
 		ExpressionAttributeValues: expr.Values(),
-		ReturnValues:              types.ReturnValueAllOld,
+		ReturnValues:              types.ReturnValueAllNew,
 	})
 	var conditionalCheckFailedException *types.ConditionalCheckFailedException
 	if errors.As(err, &conditionalCheckFailedException) {
@@ -80,17 +68,14 @@ func (r *Repository) updateIndexedSet(ctx context.Context, owner ownermodel.Owne
 		return nil, errors.Wrapf(err, "failed to update media %s/%s", owner, mediaId)
 	}
 
-	previous := new(updatedMediaIndex)
-	if err := attributevalue.UnmarshalMap(output.Attributes, previous); err != nil {
-		return nil, errors.Wrapf(err, "failed to unmarshal the previous #METADATA of media %s/%s", owner, mediaId)
+	updated := new(updatedMediaIndex)
+	if err := attributevalue.UnmarshalMap(output.Attributes, updated); err != nil {
+		return nil, errors.Wrapf(err, "failed to unmarshal the updated #METADATA of media %s/%s", owner, mediaId)
 	}
-	previousSet, _ := output.Attributes[setAttribute].(*types.AttributeValueMemberSS)
-
-	return &updatedMediaIndex{
-		IndexVersion: previous.IndexVersion + 1,
-		DateTime:     previous.DateTime,
-		WasMember:    previousSet != nil && slices.Contains(previousSet.Value, member),
-	}, nil
+	if updated.IndexVersion == 0 {
+		return nil, errors.Errorf("UpdateItem did not return the new IndexVersion of media %s/%s", owner, mediaId)
+	}
+	return updated, nil
 }
 
 // putIndexSibling writes the derived index item stamped with the given version. It only overwrites a

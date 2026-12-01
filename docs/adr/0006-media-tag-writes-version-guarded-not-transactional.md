@@ -27,8 +27,7 @@ a compare-and-set guard on the sibling:
 
 - Every set mutation on `#METADATA` is a single atomic `UpdateItem` that both merges the tag
   (`ADD`/`DELETE Tags :tag`) **and** bumps a counter (`ADD IndexVersion :1`), returning the new value
-  (read as the previous value + 1 via `ReturnValues: ALL_OLD` since
-  [ADR-0009](0009-distinct-tags-listed-from-a-counted-registry.md), which also needs the previous set). Because DynamoDB serialises updates to a single item, `IndexVersion`
+  via `ReturnValues: ALL_NEW`. Because DynamoDB serialises updates to a single item, `IndexVersion`
   is monotonic: the set-mutation that logically happened later always carries the higher version.
 - That version is stamped onto the `TAG#` sibling. The sibling reconcile is conditional —
   `putIndexSibling` and `deleteIndexSibling` only win when
