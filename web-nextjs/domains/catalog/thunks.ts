@@ -8,12 +8,13 @@ import {sharingThunks} from "./sharing";
 import {baseNameEditThunks} from "./base-name-edit";
 import {mediaTagThunks} from "./media-tag";
 import {mediaFavoriteThunks} from "./media-favorite";
+import {taggingModeThunks} from "./tagging-mode";
 
 export type {RevokeAlbumAccessAPI} from "./sharing/thunk-revokeAlbumAccess";
 export type {GrantAlbumAccessAPI} from "./sharing/thunk-grantAlbumAccess";
 export type {DeleteAlbumThunk, DeleteAlbumPort} from "./album-delete/thunk-deleteAlbum";
 export type {SaveAlbumNamePort} from "./album-edit-name/thunk-saveAlbumName";
-export type {AddTagPort} from "./media-tag/thunk-addTag";
+export type {AddTagPort} from "./tagging-mode/thunk-toggleActiveTag";
 export type {RemoveTagPort} from "./media-tag/thunk-removeTag";
 export type {SetFavoritePort} from "./media-favorite/thunk-setFavorite";
 
@@ -28,6 +29,7 @@ export const catalogThunks = {
     ...baseNameEditThunks,
     ...mediaTagThunks,
     ...mediaFavoriteThunks,
+    ...taggingModeThunks,
 };
 
 // Dynamically infer the interface from catalogThunks

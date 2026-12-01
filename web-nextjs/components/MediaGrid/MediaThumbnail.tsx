@@ -5,19 +5,23 @@ import PlayCircleOutlineIcon from '@mui/icons-material/PlayCircleOutline';
 import DownloadIcon from '@mui/icons-material/Download';
 import Link from '@/components/Link';
 import {FavoriteStar} from '@/components/FavoriteStar';
+import {TagChip} from '@/components/TagChip';
 import {Media, MediaType} from '@/domains/catalog/language';
 import {photoUrl} from '@/domains/catalog/navigation/photo-url';
 import {toLocaleTimeOfDay} from '@/libs/dates';
+import type {MediaGridTagging} from './index';
 
 export interface MediaThumbnailProps {
     media: Media;
     onSetFavorite: (media: Media, favorite: boolean) => void;
+    tagging?: MediaGridTagging;
 }
 
-export function MediaThumbnail({media, onSetFavorite}: MediaThumbnailProps) {
+export function MediaThumbnail({media, onSetFavorite, tagging}: MediaThumbnailProps) {
     const downloadUrl = media.contentPath;
     const downloadName = media.contentPath.split('/').pop() || media.id;
     const hasFavorites = media.favorited || media.favoritedBy.length > 0;
+    const activeTag = tagging?.activeTag;
 
     const handleDownload = (e: React.MouseEvent) => {
         // The thumbnail is itself a link; stop navigation and trigger a plain
@@ -37,14 +41,21 @@ export function MediaThumbnail({media, onSetFavorite}: MediaThumbnailProps) {
             component={Link}
             href={photoUrl(media.albumId, media.id)}
             prefetch={false}
+            onClick={activeTag ? (e: React.MouseEvent) => {
+                e.preventDefault();
+                tagging?.onToggleActiveTag(media);
+            } : undefined}
             sx={{
                 aspectRatio: '1',
                 position: 'relative',
                 overflow: 'hidden',
                 bgcolor: 'rgba(255,255,255,0.05)',
                 display: 'block',
+                outline: activeTag && media.tags.includes(activeTag) ? '3px solid' : 'none',
+                outlineColor: 'primary.main',
+                outlineOffset: '-3px',
                 '& .MediaThumbnail-overlay': {
-                    display: 'none',
+                    display: tagging?.taggingMode === 'active' ? {xs: 'none', lg: 'flex'} : 'none',
                 },
                 '&:hover .MediaThumbnail-overlay': {
                     display: {lg: 'flex'},
@@ -88,40 +99,60 @@ export function MediaThumbnail({media, onSetFavorite}: MediaThumbnailProps) {
                     left: 0,
                     right: 0,
                     bottom: 0,
-                    alignItems: 'center',
-                    gap: 0.5,
-                    pl: 1.5,
-                    pr: 0.5,
-                    pt: 1,
-                    pb: 0.5,
+                    flexDirection: 'column',
                     color: 'common.white',
                     bgcolor: 'rgba(0,0,0,0.5)',
                 }}
             >
                 <Box
                     sx={{
-                        flex: 1,
-                        minWidth: 0,
-                        fontSize: '0.6em',
-                        whiteSpace: 'nowrap',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 0.5,
+                        pl: 1.5,
+                        pr: 0.5,
+                        pt: 1,
+                        pb: 0.5,
                     }}
                 >
-                    {media.source ? `@${media.source}` : ''}
-                </Box>
-                <Box sx={{fontSize: '0.8em', whiteSpace: 'nowrap'}}>{toLocaleTimeOfDay(media.time)}</Box>
-                <Box sx={{flex: 1, display: 'flex', justifyContent: 'flex-end', minWidth: 0}}>
-                    <IconButton
-                        aria-label="Download original media"
-                        title="Download"
-                        size="small"
-                        onClick={handleDownload}
-                        sx={{color: 'rgba(255,255,255,0.7)', p: 0.5}}
+                    <Box
+                        sx={{
+                            flex: 1,
+                            minWidth: 0,
+                            fontSize: '0.6em',
+                            whiteSpace: 'nowrap',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                        }}
                     >
-                        <DownloadIcon sx={{fontSize: '1rem'}}/>
-                    </IconButton>
+                        {media.source ? `@${media.source}` : ''}
+                    </Box>
+                    <Box sx={{fontSize: '0.8em', whiteSpace: 'nowrap'}}>{toLocaleTimeOfDay(media.time)}</Box>
+                    <Box sx={{flex: 1, display: 'flex', justifyContent: 'flex-end', minWidth: 0}}>
+                        <IconButton
+                            aria-label="Download original media"
+                            title="Download"
+                            size="small"
+                            onClick={handleDownload}
+                            sx={{color: 'rgba(255,255,255,0.7)', p: 0.5}}
+                        >
+                            <DownloadIcon sx={{fontSize: '1rem'}}/>
+                        </IconButton>
+                    </Box>
                 </Box>
+                {tagging && tagging.taggingMode !== 'disabled' && media.tags.length > 0 && (
+                    <Box sx={{display: 'flex', flexWrap: 'wrap', gap: 0.25, px: 1, pb: 0.75}}>
+                        {media.tags.map(tag => (
+                            <TagChip
+                                key={tag}
+                                tag={tag}
+                                size="tiny"
+                                active={tag === activeTag}
+                                onDelete={tagging.taggingMode === 'active' ? () => tagging.onRemoveTag(media, tag) : undefined}
+                            />
+                        ))}
+                    </Box>
+                )}
             </Box>
         </Box>
     );

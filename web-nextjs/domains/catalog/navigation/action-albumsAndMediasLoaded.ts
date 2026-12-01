@@ -31,6 +31,7 @@ export const albumsAndMediasLoaded = createAction<CatalogViewerState, AlbumsAndM
             mediasLoaded: true,
             albumFilterOptions,
             albumFilter: albumFilter,
+            tagging: current.tagging,
         }
     }
 );

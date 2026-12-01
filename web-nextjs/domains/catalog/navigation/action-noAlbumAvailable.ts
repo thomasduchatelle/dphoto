@@ -16,6 +16,7 @@ export const noAlbumAvailable = createAction<CatalogViewerState, Error | undefin
             albumFilterOptions: [DEFAULT_ALBUM_FILTER_ENTRY],
             albumFilter: DEFAULT_ALBUM_FILTER_ENTRY,
             error,
+            tagging: current.tagging,
         };
     }
 );

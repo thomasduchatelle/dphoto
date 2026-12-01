@@ -26,6 +26,7 @@ describe("action:mediasLoaded", () => {
             ...selectionForLoadedStateWithTwoAlbums,
             displayedAlbum: twoAlbums[1],
             displayedAlbumIsOwned: false,
+            taggingMode: "disabled",
             previousAlbum: undefined,
             nextAlbum: twoAlbums[0],
             medias: someMediasByDays,

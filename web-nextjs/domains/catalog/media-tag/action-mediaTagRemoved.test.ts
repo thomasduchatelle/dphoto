@@ -1,56 +1,36 @@
 import {mediaTagRemoved} from "./action-mediaTagRemoved";
-import {MediaType, MediaWithinADay} from "../language";
-import {loadedStateWithTwoAlbums} from "../tests/test-helper-state";
+import {CatalogViewerState, Media} from "../language";
+import {catalogViewerPageSelector} from "../navigation";
+import {herselfOwner, loadedStateWithTwoAlbums, someMediasByDays} from "../tests/test-helper-state";
 
-const twoMediasOnOneDay: MediaWithinADay[] = [{
-    day: new Date(2025, 0, 5),
-    medias: [
-        {
-            id: "media-1",
-            albumId: {owner: "myself", folderName: "jan-25"},
-            type: MediaType.IMAGE,
-            time: new Date("2025-01-05T12:42:00Z"),
-            uiRelativePath: "media-1/image.jpg",
-            contentPath: "/media-1.jpg",
-            thumbnailUrl: "/media-1.jpg?w=360",
-            source: "",
-            tags: ["people:han", "people:luke"],
-            favorited: false,
-            favoritedBy: [],
-        },
-        {
-            id: "media-2",
-            albumId: {owner: "myself", folderName: "jan-25"},
-            type: MediaType.IMAGE,
-            time: new Date("2025-01-05T13:00:00Z"),
-            uiRelativePath: "media-2/image.jpg",
-            contentPath: "/media-2.jpg",
-            thumbnailUrl: "/media-2.jpg?w=360",
-            source: "",
-            tags: ["people:han"],
-            favorited: false,
-            favoritedBy: [],
-        },
-    ],
-}];
+const someMedia: Media = {...someMediasByDays[0].medias[0], tags: ["people:han", "people:luke"]};
+const anotherMedia: Media = {...someMedia, id: "media-2", tags: ["people:han"]};
+const sameIdOfHerself: Media = {...someMedia, albumId: {owner: herselfOwner, folderName: "jan-25"}};
+
+function stateWithMedias(...medias: Media[]): CatalogViewerState {
+    return {
+        ...loadedStateWithTwoAlbums,
+        medias: [{day: someMediasByDays[0].day, medias}],
+    };
+}
 
 describe("action:mediaTagRemoved", () => {
-    it("should remove the tag from the targeted media only", () => {
-        const action = mediaTagRemoved({mediaId: "media-1", tag: "people:han"});
+    it("should remove the tag from the targeted media of the owner only", () => {
+        const action = mediaTagRemoved({owner: someMedia.albumId.owner, mediaId: someMedia.id, tag: "people:han"});
 
-        const got = action.reducer({...loadedStateWithTwoAlbums, medias: twoMediasOnOneDay}, action);
+        const got = catalogViewerPageSelector(action.reducer(stateWithMedias(someMedia, anotherMedia, sameIdOfHerself), action));
 
-        expect(got.medias[0].medias.map(m => ({id: m.id, tags: m.tags}))).toEqual([
-            {id: "media-1", tags: ["people:luke"]},
-            {id: "media-2", tags: ["people:han"]},
-        ]);
+        expect(got.medias).toEqual([{
+            day: someMediasByDays[0].day,
+            medias: [{...someMedia, tags: ["people:luke"]}, anotherMedia, sameIdOfHerself],
+        }]);
     });
 
     it("should leave the media unchanged when the tag is not present", () => {
-        const action = mediaTagRemoved({mediaId: "media-1", tag: "people:leia"});
+        const action = mediaTagRemoved({owner: someMedia.albumId.owner, mediaId: someMedia.id, tag: "people:leia"});
 
-        const got = action.reducer({...loadedStateWithTwoAlbums, medias: twoMediasOnOneDay}, action);
+        const got = catalogViewerPageSelector(action.reducer(stateWithMedias(someMedia), action));
 
-        expect(got.medias[0].medias.find(m => m.id === "media-1")?.tags).toEqual(["people:han", "people:luke"]);
+        expect(got.medias).toEqual([{day: someMediasByDays[0].day, medias: [someMedia]}]);
     });
 });

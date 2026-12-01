@@ -196,26 +196,50 @@ Two distinct gestures, so the common case stays one click and the general case s
   one click toggles the current user's like. Filled when the current user liked it; as soon as another user liked
   it, a badge shows the total count of likes (the current user included), and their names and avatars on hover
   (desktop only). Independent of tagging mode.
-- **Tagging mode** (owner only): entered via `t` or a button, a type-ahead picker selects one active tag
-  (autocomplete existing, create-on-the-fly, recently-used client-side quick-picks). While active, a header banner
-  shows the tag and clicking a media toggles that tag on it ("paint" model). `ESC` or a button exits.
+- **Tagging mode** (owner only): see "Chosen interaction" below.
 
 This "pick the tag once, then paint" model is the chosen alternative to server-side multi-select; multi-select is
 explicitly not implemented.
 
 ## Slicing
 
-1. Interaction spike — pick the tagging interaction (decision recorded below once made).
+1. Interaction spike — pick the tagging interaction (decision recorded below).
 2. Favorites, end-to-end:
     - `02.1`, `02.2`, `07`: first implementation (owner-level `favorite` tag), done and superseded.
     - `08` tags private to the owner, `09` backend likes, `10` backend search endpoint, `11` web like star,
       `02.3` Tags page. Web stories code against this contract with wiremock stubs, in parallel with the backend.
-3. Chosen tagging mode wired into the album page.
+3. Chosen tagging mode wired into the album page: `03` desktop (banner, picker, tags on thumbnails), `03.2` mobile
+   (per-photo tag icon).
 4. Tag switcher on the Tags page.
 5. List the owner's distinct tags (feeds the switcher).
 6. CLI download by tag.
 
 ## Chosen interaction
 
-_To be filled by the interaction spike (issue 01). Until then, the paint model in the section above is the working
-assumption, not a decision._
+Settled by the spike (issue 01): prototype `web-nextjs/prototypes/tagging/AlbumPageTaggingMode.stories.tsx` on the
+branch `spike/2026-11-media-tagging-interaction` (the `TaggingButton` alternative — quick tags on hover — was not
+retained). Adjusted to ADR-0007: `favorite` is not a tag, it never appears in the tag lists (the star is its only
+gesture).
+
+Only the **owner** of the album sees tags and tagging mode.
+
+1. **Enter / exit**: a `Tag` button in the album header, with a tooltip giving the shortcut (no inline helper text);
+   the plain `t` key (no modifier, ignored while typing in a field) toggles the mode; `Esc` or the banner's button
+   exits it.
+2. **Desktop (md+) — the banner**: a sticky banner above the grid shows the active tag ("Pick a tag to apply" /
+   "Click photos to toggle"), the **suggested tags** as chips (click = becomes the active tag), and a `+ More…` chip
+   opening the **tag picker**. While a tag is active, clicking a photo **toggles** it (adds if absent, removes if
+   present), and the photos carrying it are outlined; clicking a photo no longer opens the viewer.
+3. **Tag picker**: a modal with a MUI `Autocomplete` (free solo) over the owner's tags: `Enter` uses the tag as
+   typed, `Tab` / arrows pick an existing one (native behaviour). The input is normalised; a tag without
+   `namespace:value` (including `favorite`) is refused with an inline error.
+4. **Tags on the thumbnails**: on desktop, the owner sees the tags of each photo as small chips in the hover overlay
+   of the thumbnail, under the source, time and download button; in tagging mode, the overlay is always shown and each
+   chip has a remove (✕) button.
+   On mobile, tags are hidden on the grid.
+5. **Mobile (xs–sm) — per-photo tag icon**: no banner; in tagging mode each photo shows a tag icon which opens a
+   popover: the photo's tags (removable) | suggested tags (click = toggle on this photo) | `+ More…` (the tag picker,
+   applying the picked tag on this photo).
+6. **Suggested tags**: the tags used recently in this page session first (client-side, reset on refresh), then the
+   owner's other tags (`GET /api/v1/tags`), up to ~7 on the banner and ~6 in the popover.
+7. Toggling a tag is optimistic and reverted on failure (`PUT` / `DELETE …/medias/{mediaId}/tags/{tag}`).

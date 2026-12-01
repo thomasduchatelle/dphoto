@@ -12,4 +12,9 @@ export const initialCatalogState = (currentUser: CurrentUserInsight): CatalogVie
     albumsLoaded: false,
     mediasLoaded: false,
     dialog: undefined,
+    tagging: {
+        enabled: false,
+        recentTags: [],
+        ownerTags: [],
+    },
 })

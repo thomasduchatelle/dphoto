@@ -6,6 +6,7 @@ export * from "./album-edit-dates";
 export * from "./album-edit-name";
 export * from "./media-tag";
 export * from "./media-favorite";
+export * from "./tagging-mode";
 export * from "./actions";
 export * from "./thunks";
 export * from "./language";

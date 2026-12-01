@@ -27,6 +27,7 @@ export const mediaLoadFailed = createAction<CatalogViewerState, MediaLoadFailedP
             error: error,
             albumsLoaded: true,
             mediasLoaded: true,
+            tagging: current.tagging,
         };
     }
 );

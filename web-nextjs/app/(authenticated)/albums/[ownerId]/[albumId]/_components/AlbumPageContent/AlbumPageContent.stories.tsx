@@ -228,6 +228,12 @@ const actionArgs = {
     onDelete: fn(),
     onCreateAlbum: fn(),
     onSetFavorite: fn(),
+    onToggleTaggingMode: fn(),
+    onExitTaggingMode: fn(),
+    onActivateTag: fn(),
+    onOpenTagPicker: fn(),
+    onToggleActiveTag: fn(),
+    onRemoveTag: fn(),
 };
 
 const meta = {
@@ -338,8 +344,15 @@ export const WithError: Story = {
 export const Viewer: Story = {
     args: {
         displayedAlbumIsOwned: false,
+        taggingMode: 'disabled',
     },
 };
+
+const overlayVisible = (Story: () => React.ReactNode) => (
+    <Box sx={{'& .MediaThumbnail-overlay': {display: 'flex !important'}}}>
+        <Story/>
+    </Box>
+);
 
 export const OverlayVisible: Story = {
     args: catalogViewerPageSelector({
@@ -356,13 +369,7 @@ export const OverlayVisible: Story = {
             },
         ],
     }),
-    decorators: [
-        (Story) => (
-            <Box sx={{'& .MediaThumbnail-overlay': {display: 'flex !important'}}}>
-                <Story/>
-            </Box>
-        ),
-    ],
+    decorators: [overlayVisible],
 };
 
 const favoritesState: CatalogViewerState = {
@@ -388,5 +395,60 @@ export const VisitorFavorites: Story = {
     args: {
         ...catalogViewerPageSelector(favoritesState),
         displayedAlbumIsOwned: false,
+        taggingMode: 'disabled',
     },
+};
+
+const taggedState: CatalogViewerState = {
+    ...baseState,
+    medias: [
+        {
+            day: new Date(2025, 3, 25),
+            medias: [
+                {...multiDayMedias[0].medias[0], tags: ['people:luke', 'place:beach']},
+                multiDayMedias[0].medias[1],
+                {...multiDayMedias[0].medias[2], tags: ['people:luke']},
+                {...multiDayMedias[0].medias[3], tags: ['activity:ski', 'people:leia', 'people:luke', 'place:mountain'], favorited: true},
+                multiDayMedias[0].medias[4],
+                {...multiDayMedias[0].medias[5], tags: ['place:beach']},
+            ],
+        },
+    ],
+    tagging: {
+        enabled: false,
+        recentTags: [],
+        ownerTags: ['activity:hike', 'activity:ski', 'people:leia', 'people:luke', 'place:beach', 'place:home', 'place:mountain', 'place:sea'],
+    },
+};
+
+export const WithTags: Story = {
+    args: catalogViewerPageSelector(taggedState),
+    decorators: [overlayVisible],
+};
+
+const taggingModeState: CatalogViewerState = {
+    ...taggedState,
+    tagging: {...taggedState.tagging, enabled: true},
+};
+
+export const TaggingMode: Story = {
+    args: catalogViewerPageSelector(taggingModeState),
+};
+
+const activeTagState: CatalogViewerState = {
+    ...taggingModeState,
+    tagging: {...taggingModeState.tagging, activeTag: 'people:luke', recentTags: ['people:luke', 'place:sea']},
+};
+
+export const TaggingModeWithActiveTag: Story = {
+    args: catalogViewerPageSelector(activeTagState),
+};
+
+export const VisitorWithTags: Story = {
+    args: {
+        ...catalogViewerPageSelector(taggedState),
+        displayedAlbumIsOwned: false,
+        taggingMode: 'disabled',
+    },
+    decorators: [overlayVisible],
 };

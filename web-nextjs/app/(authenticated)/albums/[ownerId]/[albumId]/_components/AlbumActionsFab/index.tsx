@@ -8,10 +8,14 @@ import DriveFileRenameOutlineIcon from '@mui/icons-material/DriveFileRenameOutli
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import DeleteIcon from '@mui/icons-material/Delete';
 import AddIcon from '@mui/icons-material/Add';
+import LocalOfferIcon from '@mui/icons-material/LocalOffer';
+import {TaggingMode} from '@/domains/catalog/navigation';
 
 export interface AlbumActionsFabProps {
     isOwner: boolean;
+    taggingMode: TaggingMode;
     onPlay: (() => void) | undefined;
+    onToggleTaggingMode: () => void;
     onShare: () => void;
     onRename: () => void;
     onEditDates: () => void;
@@ -19,7 +23,7 @@ export interface AlbumActionsFabProps {
     onCreateAlbum: () => void;
 }
 
-export function AlbumActionsFab({isOwner, onPlay, onShare, onRename, onEditDates, onDelete, onCreateAlbum}: AlbumActionsFabProps) {
+export function AlbumActionsFab({isOwner, taggingMode, onPlay, onToggleTaggingMode, onShare, onRename, onEditDates, onDelete, onCreateAlbum}: AlbumActionsFabProps) {
     return (
         <SpeedDial
             ariaLabel="Album actions"
@@ -43,6 +47,9 @@ export function AlbumActionsFab({isOwner, onPlay, onShare, onRename, onEditDates
                     tooltipOpen
                     onClick={onPlay}
                 />
+            )}
+            {taggingMode !== 'disabled' && (
+                <SpeedDialAction key="tag" icon={<LocalOfferIcon/>} tooltipTitle="Tag" tooltipOpen onClick={onToggleTaggingMode}/>
             )}
             {isOwner ? [
                 <SpeedDialAction key="create" icon={<AddIcon/>} tooltipTitle="Create" tooltipOpen onClick={onCreateAlbum}/>,

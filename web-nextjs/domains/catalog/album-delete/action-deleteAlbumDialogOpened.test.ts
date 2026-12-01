@@ -1,7 +1,7 @@
 import {Album, CatalogViewerState, OwnerDetails} from "../language";
 import {deleteAlbumDialogOpened} from "./action-deleteAlbumDialogOpened";
 import {deleteDialogSelector} from "./selector-deleteDialogSelector";
-import {myselfUser, someMediasByDays} from "../tests/test-helper-state";
+import {loadedStateWithTwoAlbums, myselfUser, someMediasByDays} from "../tests/test-helper-state";
 import {generateAlbumFilterOptions} from "../common/utils";
 
 const ownerDetails: OwnerDetails = {
@@ -60,6 +60,7 @@ const stateWithThreeAlbumsLoaded: CatalogViewerState = {
     mediasLoadedFromAlbumId: allAlbums[0].albumId,
     albumsLoaded: true,
     mediasLoaded: true,
+    tagging: loadedStateWithTwoAlbums.tagging,
 };
 
 describe("action:deleteAlbumDialogOpened", () => {

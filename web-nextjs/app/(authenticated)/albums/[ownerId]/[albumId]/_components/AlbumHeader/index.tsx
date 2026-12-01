@@ -4,18 +4,22 @@ import {Box, IconButton, Stack, Tooltip, Typography} from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import Link from '@/components/Link';
 import {Album} from '@/domains/catalog/language';
+import {TaggingMode} from '@/domains/catalog/navigation';
 import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import ShareIcon from "@mui/icons-material/Share";
 import DriveFileRenameOutlineIcon from "@mui/icons-material/DriveFileRenameOutline";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import DeleteIcon from "@mui/icons-material/Delete";
 import AddIcon from "@mui/icons-material/Add";
+import LocalOfferIcon from "@mui/icons-material/LocalOffer";
 import {toLocaleDateWithDay} from "@/libs/dates";
 
 export interface AlbumHeaderProps {
     album: Album | undefined;
     isOwner: boolean;
     playHref: string | undefined;
+    taggingMode: TaggingMode;
+    onToggleTaggingMode: () => void;
     onShare: () => void;
     onRename: () => void;
     onEditDates: () => void;
@@ -23,7 +27,7 @@ export interface AlbumHeaderProps {
     onCreateAlbum: () => void;
 }
 
-export function AlbumHeader({album, isOwner, playHref, onShare, onRename, onEditDates, onDelete, onCreateAlbum}: AlbumHeaderProps) {
+export function AlbumHeader({album, isOwner, playHref, taggingMode, onToggleTaggingMode, onShare, onRename, onEditDates, onDelete, onCreateAlbum}: AlbumHeaderProps) {
     return (
         <Box
             sx={(theme) => ({
@@ -68,6 +72,23 @@ export function AlbumHeader({album, isOwner, playHref, onShare, onRename, onEdit
                         </IconButton>
                     </span>
                 </Tooltip>
+                {taggingMode !== 'disabled' && (
+                    <Tooltip title="Tag photos (shortcut: t)">
+                        <IconButton
+                            color='secondary'
+                            onClick={onToggleTaggingMode}
+                            aria-label="Tag photos"
+                            aria-pressed={taggingMode === 'active'}
+                            sx={taggingMode === 'active' ? {
+                                bgcolor: 'primary.main',
+                                color: 'common.white',
+                                '&:hover': {bgcolor: 'primary.dark'},
+                            } : undefined}
+                        >
+                            <LocalOfferIcon/>
+                        </IconButton>
+                    </Tooltip>
+                )}
                 {isOwner && (
                     <>
                         <Tooltip title="Create album">
