@@ -66,22 +66,6 @@ describe('parseCurrentAccessToken', () => {
         expect(result?.isOwner).toBe(true);
     });
 
-    it('should expose the owner of the user from the dphoto:owner claim', async () => {
-        const token = createCognitoAccessToken({owner: 'tomdush@gmail.com'});
-
-        const result = await parseCurrentAccessToken(token);
-
-        expect(result?.owner).toBe('tomdush@gmail.com');
-    });
-
-    it('should have no owner when the dphoto:owner claim is absent', async () => {
-        const token = createCognitoAccessToken({owner: '', dphotoScopes: 'visitor'});
-
-        const result = await parseCurrentAccessToken(token);
-
-        expect(result?.owner).toBeUndefined();
-    });
-
     it('should mark the user as non-owner when the dphoto:owner claim is absent', async () => {
         const token = createCognitoAccessToken({owner: '', dphotoScopes: 'visitor'});
 

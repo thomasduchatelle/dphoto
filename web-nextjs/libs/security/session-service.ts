@@ -13,7 +13,6 @@ export interface AuthenticatedUser {
     email: string;
     picture?: string;
     isOwner: boolean;
-    owner?: string;
 }
 
 export type Authentication = AuthenticatedSession | AnonymousSession
@@ -38,7 +37,6 @@ const LOCAL_DEV_USER: AuthenticatedUser = {
     name: 'Tony Stark',
     email: 'tony@stark.com',
     isOwner: true,
-    owner: 'tony@stark.com',
 };
 
 interface IDTokenPayload {
@@ -97,7 +95,6 @@ export async function getAuthentication(cookieStore: ReadCookieStore): Promise<A
         authenticatedUser: {
             ...readIdToken(session.idToken),
             isOwner: accessToken.isOwner,
-            owner: accessToken.owner,
         },
         logoutUrl: await getLogoutUrl(),
     };

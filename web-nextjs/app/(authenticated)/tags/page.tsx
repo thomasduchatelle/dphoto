@@ -22,14 +22,14 @@ export async function generateMetadata({searchParams}: { searchParams: Promise<T
 }
 
 export default async function TagsPage({searchParams}: { searchParams: Promise<TagsPageSearchParams> }) {
-    const {owner} = await mustBeAuthenticated();
+    await mustBeAuthenticated();
     const tag = await selectedTag(searchParams);
 
     const loadTagPage = serverSideThunk(
         tagPageThunks.loadTagPage,
         {adapter: newServerSideRestCatalogAdapter()},
     );
-    const tagPageState = await loadTagPage(initialTagPageState(), owner, tag);
+    const tagPageState = await loadTagPage(initialTagPageState(), tag);
 
     if (tagPageState.error) {
         throw tagPageState.error;

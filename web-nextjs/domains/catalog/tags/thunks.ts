@@ -3,7 +3,7 @@ import {setFavoriteThunk, SetFavoritePort, SetFavoriteThunk} from "../media-favo
 import {TagPageDispatch, TagPageState} from "./language";
 import {loadTagPageDeclaration} from "./thunk-loadTagPage";
 
-export type {ListOwnerTagsPort, SearchMediasByTagPort} from "./thunk-loadTagPage";
+export type {SearchMediasByTagPort} from "./thunk-loadTagPage";
 
 const setFavoriteDeclaration: ThunkDeclaration<
     TagPageState,

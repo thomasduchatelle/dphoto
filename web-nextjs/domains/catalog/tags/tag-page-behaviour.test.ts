@@ -2,11 +2,10 @@ import {describe, expect, it} from "vitest";
 import {Action} from "@/libs/daction";
 import {Media, MediaId, Owner} from "../language";
 import {SetFavoritePort} from "../media-favorite";
+import {ListTagsPort} from "../common/port-listTags";
 import {herselfUser, someMediasByDays, twoAlbums} from "../tests/test-helper-state";
-
-const myselfOwner: Owner = twoAlbums[0].albumId.owner;
 import {initialTagPageState, TagPageState} from "./language";
-import {ListOwnerTagsPort, SearchMediasByTagPort} from "./thunk-loadTagPage";
+import {SearchMediasByTagPort} from "./thunk-loadTagPage";
 import {tagPageSelector} from "./selector-tagPage";
 import {tagPageThunks} from "./thunks";
 
@@ -27,20 +26,18 @@ const likedMediaOfHerself: Media = {
     favoritedBy: [herselfUser],
 };
 
-class FakeCatalogAdapter implements SearchMediasByTagPort, ListOwnerTagsPort, SetFavoritePort {
+class FakeCatalogAdapter implements SearchMediasByTagPort, ListTagsPort, SetFavoritePort {
     public unfavorited: Array<{ owner: Owner, mediaId: MediaId }> = [];
-    public tagsRequestedFor: Owner[] = [];
 
     constructor(
         private readonly mediasByTag: Map<string, Media[]> = new Map(),
         private readonly failure?: Error,
-        private readonly tagsByOwner: Map<Owner, string[]> = new Map(),
+        private readonly tags: string[] | Error = [],
     ) {
     }
 
-    listOwnerTags(owner: Owner): Promise<string[]> {
-        this.tagsRequestedFor.push(owner);
-        return Promise.resolve(this.tagsByOwner.get(owner) ?? []);
+    listTags(): Promise<string[]> {
+        return this.tags instanceof Error ? Promise.reject(this.tags) : Promise.resolve(this.tags);
     }
 
     searchMediasByTag(tag: string): Promise<Media[]> {
@@ -73,10 +70,8 @@ async function runThunks(...thunks: TagPageThunk[]): Promise<TagPageState> {
     return state;
 }
 
-const loadTagPageOf = (adapter: FakeCatalogAdapter, owner: Owner | undefined, tag: string): TagPageThunk =>
-    (dispatch) => tagPageThunks.loadTagPage.factory({dispatch, adapter, partialState: {}})(owner, tag);
-
-const loadTagPage = (adapter: FakeCatalogAdapter, tag: string): TagPageThunk => loadTagPageOf(adapter, myselfOwner, tag);
+const loadTagPage = (adapter: FakeCatalogAdapter, tag: string): TagPageThunk =>
+    (dispatch) => tagPageThunks.loadTagPage.factory({dispatch, adapter, partialState: {}})(tag);
 
 const setFavorite = (adapter: FakeCatalogAdapter, media: Media, favorite: boolean): TagPageThunk =>
     (dispatch) => tagPageThunks.setFavorite.factory({dispatch, adapter, partialState: {}})(media, favorite);
@@ -112,7 +107,7 @@ describe("tag page", () => {
     });
 
     it("should offer the favorites, selected by default, and the tags of the owner grouped by namespace", async () => {
-        const adapter = new FakeCatalogAdapter(new Map(), undefined, new Map([[myselfOwner, ["people:leia", "people:luke", "place:dagobah"]]]));
+        const adapter = new FakeCatalogAdapter(new Map(), undefined, ["people:leia", "people:luke", "place:dagobah"]);
 
         const state = await runThunks(loadTagPage(adapter, "favorite"));
 
@@ -143,7 +138,7 @@ describe("tag page", () => {
         const adapter = new FakeCatalogAdapter(
             new Map([["favorite", [likedMediaOfHerself]], ["people:luke", [taggedMedia]]]),
             undefined,
-            new Map([[myselfOwner, ["people:leia", "people:luke"]]]),
+            ["people:leia", "people:luke"],
         );
 
         const state = await runThunks(loadTagPage(adapter, "people:luke"));
@@ -166,13 +161,14 @@ describe("tag page", () => {
         });
     });
 
-    it("should only offer the favorites to a user without owner, without requesting any owner's tags", async () => {
-        const adapter = new FakeCatalogAdapter(new Map([["favorite", [likedMediaOfHerself]]]), undefined, new Map([[myselfOwner, ["people:luke"]]]));
+    it("should still show the favorites, without the tags in the switcher, when the tags of the user cannot be loaded", async () => {
+        const adapter = new FakeCatalogAdapter(new Map([["favorite", [likedMediaOfHerself]]]), undefined, new Error("TEST tags unavailable"));
 
-        const state = await runThunks(loadTagPageOf(adapter, undefined, "favorite"));
+        const state = await runThunks(loadTagPage(adapter, "favorite"));
 
+        expect(state.error).toBeUndefined();
         expect(tagPageSelector(state).tagGroups).toEqual([]);
-        expect(adapter.tagsRequestedFor).toEqual([]);
+        expect(tagPageSelector(state).medias).toEqual([{day: new Date(2025, 1, 10), medias: [likedMediaOfHerself]}]);
     });
 
     it("should keep an unliked media on the page, with its star emptied, so the user can change their mind", async () => {

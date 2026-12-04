@@ -7,6 +7,6 @@ export async function mustBeAuthenticated(): Promise<CurrentUserInsight> {
     if (authentication.status !== 'authenticated') {
         throw new Error('Page requires authentication');
     }
-    const {picture, isOwner, owner} = authentication.authenticatedUser;
-    return {picture, isOwner, owner};
+    let {picture, isOwner}: { picture?: string; isOwner: boolean } = authentication.authenticatedUser;
+    return {picture, isOwner};
 }

@@ -19,7 +19,6 @@ export interface CatalogViewerState {
 export interface CurrentUserInsight {
     picture?: string
     isOwner: boolean
-    owner?: Owner
 }
 
 export interface DateRangeState {
