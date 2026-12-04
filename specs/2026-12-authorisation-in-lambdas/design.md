@@ -68,7 +68,7 @@ Same rules as today's `supportedRoutes`:
 | `randomize-album-covers` | `POST …/owners/{owner}/albums/{folderName}/covers/refresh`          | `CanAmendAlbumDates`       |
 | `share-album`            | `PUT`, `DELETE …/owners/{owner}/albums/{folderName}/shares/{email}` | `CanShareAlbum`            |
 | `tag-media`              | `PUT`, `DELETE …/owners/{owner}/medias/{mediaId}/tags/{tag}`        | `CanManageTags`            |
-| `list-tags`              | `GET …/owners/{owner}/tags`                                         | `CanManageTags`            |
+| `list-tags`              | `GET /api/v1/tags`                                                  | `AnyAuthenticatedUser`     |
 | `search-medias`          | `GET /api/v1/medias`                                                | `AnyAuthenticatedUser`     |
 | `favorite-media`         | `PUT`, `DELETE …/owners/{owner}/medias/{mediaId}/favorite`          | `IsAuthorisedToViewMedia`  |
 | `get-media`              | `GET …/owners/{owner}/medias/{mediaId}/{filename}`                  | `IsAuthorisedToViewMedia`  |

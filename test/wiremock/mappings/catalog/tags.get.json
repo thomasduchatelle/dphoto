@@ -1,0 +1,23 @@
+{
+  "priority": 1,
+  "request": {
+    "method": "GET",
+    "url": "/api/v1/tags"
+  },
+  "response": {
+    "status": 200,
+    "jsonBody": {
+      "tags": [
+        {
+          "name": "creature:leviathan"
+        },
+        {
+          "name": "creature:peeper"
+        },
+        {
+          "name": "place:lost-river"
+        }
+      ]
+    }
+  }
+}

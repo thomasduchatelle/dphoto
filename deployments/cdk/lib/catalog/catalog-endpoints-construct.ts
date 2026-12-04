@@ -128,10 +128,10 @@ export class CatalogEndpointsConstruct extends Construct {
         });
         catalogStore.grantCatalogReadWriteAccess(tagMedia.lambda);
 
-        const listTags = createSingleRouteEndpoint(this, 'ListTags', {
+        const listTags = createSingleRouteEndpoint(this, 'ListOwnedTags', {
             ...endpointProps,
-            functionName: 'list-tags',
-            path: '/api/v1/owners/{owner}/tags',
+            functionName: 'list-owned-tags',
+            path: '/api/v1/tags',
             method: apigatewayv2.HttpMethod.GET,
         });
         catalogStore.grantCatalogReadAccess(listTags.lambda);

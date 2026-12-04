@@ -162,8 +162,9 @@ Idempotent, `204`. Allowed to any user who can view the media (`IsAuthorisedToVi
 
 ### List the owner's distinct tags (story 05)
 
-`GET /api/v1/owners/{owner}/tags` — owner only (`CanManageTags`, like tagging) → `200`, the tags ordered by name
-(grouped by namespace), `[]` when the owner has none:
+`GET /api/v1/tags` — the tags of the current user's owner (taken from the access token, no `owner` in the path:
+the authorizer lets any authenticated user through) → `200`, the tags ordered by name (grouped by namespace), `[]`
+when the owner has none or the user has no owner:
 
 ```json
 {

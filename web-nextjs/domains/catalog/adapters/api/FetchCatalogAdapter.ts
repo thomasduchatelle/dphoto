@@ -3,6 +3,7 @@ import {GrantAlbumAccessAPI, RevokeAlbumAccessAPI} from "../../sharing";
 import {AddTagPort, DeleteAlbumPort, FetchAlbumsAndMediasPort, RemoveTagPort, SaveAlbumNamePort, SetFavoritePort, UpdateAlbumDatesPort} from "@/domains/catalog";
 import {CreateAlbumPort, CreateAlbumRequest} from "../../album-create/thunk-submitCreateAlbum";
 import {SearchMediasByTagPort} from "../../tags";
+import {ListTagsPort} from "../../common/port-listTags";
 import {mediaUrl} from "@/libs/requests/media-url";
 import {SessionExpiredException} from "@/libs/security/client";
 
@@ -39,6 +40,10 @@ interface RestSearchedMedia extends RestMedia {
     albumId: AlbumId
 }
 
+interface RestTags {
+    tags: { name: string }[]
+}
+
 interface RestUserDetails {
     name: string
     email: string
@@ -63,6 +68,7 @@ export type MasterCatalogAdapter =
     & RemoveTagPort
     & SetFavoritePort
     & SearchMediasByTagPort
+    & ListTagsPort
 
 export class FetchCatalogAdapter implements MasterCatalogAdapter {
     constructor(
@@ -202,6 +208,11 @@ export class FetchCatalogAdapter implements MasterCatalogAdapter {
             ...media,
             albumId: {owner: media.albumId.owner, folderName: media.albumId.folderName.replace(/^\//, "")},
         })));
+    }
+
+    public async listTags(): Promise<string[]> {
+        const {tags} = await this.fetchRequest<RestTags>(`/tags`);
+        return tags.map(tag => tag.name);
     }
 
     private async convertMediasFromREST(medias: RestSearchedMedia[]): Promise<Media[]> {

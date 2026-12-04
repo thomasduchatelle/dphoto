@@ -7,7 +7,6 @@ import (
 	"github.com/aws/aws-lambda-go/lambda"
 	"github.com/thomasduchatelle/dphoto/api/lambdas/common"
 	"github.com/thomasduchatelle/dphoto/pkg/catalog"
-	"github.com/thomasduchatelle/dphoto/pkg/ownermodel"
 	"github.com/thomasduchatelle/dphoto/pkg/pkgfactory"
 )
 
@@ -22,20 +21,16 @@ type TagsDTO struct {
 func Handler(request events.APIGatewayV2HTTPRequest) (common.Response, error) {
 	ctx := context.Background()
 
-	_, err := common.GetCurrentUserFromContext(&request)
+	currentUser, err := common.GetCurrentUserFromContext(&request)
 	if err != nil {
 		return common.UnauthorizedResponse(err.Error())
 	}
 
-	// Note: owner-only permission check is already done by the Lambda Authorizer
-
-	argParser := common.NewArgParser(&request)
-	owner := ownermodel.Owner(argParser.ReadPathParameterString("owner"))
-	if argParser.HasViolations() {
-		return argParser.BadRequest()
+	if currentUser.Owner == nil {
+		return common.Ok(convertTagsForREST(nil))
 	}
 
-	tags, err := pkgfactory.TagServiceCase(ctx).ListTags(ctx, owner)
+	tags, err := pkgfactory.TagServiceCase(ctx).ListTags(ctx, *currentUser.Owner)
 	if err != nil {
 		return common.InternalError(err)
 	}
