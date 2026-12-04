@@ -130,7 +130,7 @@ export class CatalogEndpointsConstruct extends Construct {
 
         const listTags = createSingleRouteEndpoint(this, 'ListTags', {
             ...endpointProps,
-            functionName: 'list-tags',
+            functionName: 'list-owned-tags',
             path: '/api/v1/tags',
             method: apigatewayv2.HttpMethod.GET,
         });
