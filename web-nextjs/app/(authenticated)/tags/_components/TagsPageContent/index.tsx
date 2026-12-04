@@ -1,7 +1,6 @@
 'use client';
 
 import {useMemo, useReducer} from 'react';
-import {Box} from '@mui/material';
 import LocalOfferOutlinedIcon from '@mui/icons-material/LocalOfferOutlined';
 import StarOutlineIcon from '@mui/icons-material/StarOutline';
 import {Media} from '@/domains/catalog/language';
@@ -10,7 +9,7 @@ import {newClientAdapterFactory} from '@/domains/catalog/adapters/client-adapter
 import {useSessionAwareThunks} from '@/libs/security/client';
 import {MediaGrid} from '@/components/MediaGrid';
 import {PageMessage} from '@/components/PageMessage';
-import {TagSwitcher} from './TagSwitcher';
+import {TagSwitcherPrototype} from '../TagSwitcherPrototype';
 
 export interface TagsPageContentProps {
     initialState: TagPageState;
@@ -30,9 +29,7 @@ export interface TagsPageContentViewProps extends TagPageSelection {
 
 export function TagsPageContentView({favorites, selectedTag, tagGroups, medias, onSetFavorite}: TagsPageContentViewProps) {
     return (
-        <Box>
-            <TagSwitcher favorites={favorites} selectedTag={selectedTag} tagGroups={tagGroups}/>
-
+        <TagSwitcherPrototype favorites={favorites} selectedTag={selectedTag} tagGroups={tagGroups}>
             {medias.length > 0 ? (
                 <MediaGrid medias={medias} onSetFavorite={onSetFavorite}/>
             ) : selectedTag ? (
@@ -48,6 +45,6 @@ export function TagsPageContentView({favorites, selectedTag, tagGroups, medias, 
                     message="Like medias with their star to see them gathered here."
                 />
             )}
-        </Box>
+        </TagSwitcherPrototype>
     );
 }
