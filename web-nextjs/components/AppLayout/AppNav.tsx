@@ -1,10 +1,9 @@
 'use client';
 
 import {Box} from '@mui/material';
-import {usePathname} from 'next/navigation';
 import Link from '@/components/Link';
 
-type AppSection = 'albums' | 'tags';
+export type AppSection = 'albums' | 'tags';
 
 interface NavEntry {
     section: AppSection
@@ -17,8 +16,11 @@ const NAV_ENTRIES: NavEntry[] = [
     {section: 'tags', label: 'Tags', href: '/tags'},
 ];
 
-export function AppNav() {
-    const activeSection: AppSection = usePathname().startsWith('/tags') ? 'tags' : 'albums';
+export interface AppNavProps {
+    activeSection: AppSection
+}
+
+export function AppNav({activeSection}: AppNavProps) {
     return (
         <Box
             component="nav"

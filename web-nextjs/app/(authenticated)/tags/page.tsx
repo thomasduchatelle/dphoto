@@ -1,27 +1,39 @@
 import {Metadata} from 'next';
 import {serverSideThunk} from '@/libs/dthunks/server';
-import {initialTagPageState, tagPageThunks} from '@/domains/catalog/tags';
+import {FAVORITE_TAG, initialTagPageState, tagPageThunks} from '@/domains/catalog/tags';
 import {newServerSideRestCatalogAdapter} from '@/domains/catalog/adapters/server-adapter-factory';
 import {TagsPageContent} from './_components/TagsPageContent';
 import {mustBeAuthenticated} from '../auth-utils';
 
-export const metadata: Metadata = {
-    title: 'Favorites - DPhoto',
-    description: 'Browse the medias you liked',
-};
+interface TagsPageSearchParams {
+    tag?: string | string[];
+}
 
-export default async function TagsPage() {
+async function selectedTag(searchParams: Promise<TagsPageSearchParams>): Promise<string> {
+    const {tag} = await searchParams;
+    return typeof tag === 'string' && tag ? tag : FAVORITE_TAG;
+}
+
+export async function generateMetadata({searchParams}: { searchParams: Promise<TagsPageSearchParams> }): Promise<Metadata> {
+    const tag = await selectedTag(searchParams);
+    return tag === FAVORITE_TAG
+        ? {title: 'Favorites - DPhoto', description: 'Browse the medias you liked'}
+        : {title: `${tag} - DPhoto`, description: `Browse the medias tagged ${tag}`};
+}
+
+export default async function TagsPage({searchParams}: { searchParams: Promise<TagsPageSearchParams> }) {
     await mustBeAuthenticated();
+    const tag = await selectedTag(searchParams);
 
-    const loadTagMedias = serverSideThunk(
-        tagPageThunks.loadTagMedias,
+    const loadTagPage = serverSideThunk(
+        tagPageThunks.loadTagPage,
         {adapter: newServerSideRestCatalogAdapter()},
     );
-    const tagPageState = await loadTagMedias(initialTagPageState(), 'favorite');
+    const tagPageState = await loadTagPage(initialTagPageState(), tag);
 
     if (tagPageState.error) {
         throw tagPageState.error;
     }
 
-    return <TagsPageContent initialState={tagPageState}/>;
+    return <TagsPageContent key={tag} initialState={tagPageState}/>;
 }

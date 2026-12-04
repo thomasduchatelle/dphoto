@@ -12,7 +12,10 @@
         "type": "IMAGE",
         "filename": "subnautica_12.jpeg",
         "time": "2022-02-19T12:42:07",
-        "source": "pixel"
+        "source": "pixel",
+        "tags": [
+          "creature:leviathan"
+        ]
       },
       {
         "id": "013",
@@ -26,7 +29,10 @@
         "type": "IMAGE",
         "filename": "subnautica_14.jpeg",
         "time": "2022-02-19T12:42:07",
-        "source": "pixel"
+        "source": "pixel",
+        "tags": [
+          "place:lost-river"
+        ]
       },
       {
         "id": "007",
@@ -53,6 +59,9 @@
         "favoritedBy": [
           "blackwindow@avenger.com",
           "hulk@avenger.com"
+        ],
+        "tags": [
+          "creature:leviathan"
         ]
       },
       {
@@ -64,6 +73,10 @@
         "favorited": true,
         "favoritedBy": [
           "hulk@avenger.com"
+        ],
+        "tags": [
+          "creature:leviathan",
+          "place:lost-river"
         ]
       },
       {
@@ -71,7 +84,10 @@
         "type": "IMAGE",
         "filename": "subnautica_6.jpeg",
         "time": "2022-02-20T12:42:07",
-        "source": "pixel"
+        "source": "pixel",
+        "tags": [
+          "place:lost-river"
+        ]
       },
       {
         "id": "011",
@@ -88,6 +104,9 @@
         "source": "pixel",
         "favoritedBy": [
           "blackwindow@avenger.com"
+        ],
+        "tags": [
+          "creature:leviathan"
         ]
       },
       {
@@ -116,7 +135,10 @@
         "type": "IMAGE",
         "filename": "subnautica_2.jpeg",
         "time": "2022-02-21T12:42:07",
-        "source": "pixel"
+        "source": "pixel",
+        "tags": [
+          "creature:peeper"
+        ]
       }
     ]
   }

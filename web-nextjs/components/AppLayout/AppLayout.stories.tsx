@@ -1,11 +1,11 @@
 import type {Meta, StoryObj} from '@storybook/nextjs-vite';
-import AppLayout from './index';
+import {AppLayoutView} from './index';
 import {Box, Typography} from '@mui/material';
 import {AppHeader} from './AppHeader';
 
 const meta = {
     title: 'Components/AppLayout',
-    component: AppLayout,
+    component: AppLayoutView,
     parameters: {
         layout: 'fullscreen',
     },
@@ -17,6 +17,7 @@ const meta = {
             isOwner: true,
         },
         logoutUrl: '/auth/logout',
+        activeSection: 'albums',
         children: (
             <Box>
                 <Typography variant="h1" sx={{mb: 2}}>
@@ -49,7 +50,7 @@ const meta = {
             </Box>
         ),
     },
-} satisfies Meta<typeof AppLayout>;
+} satisfies Meta<typeof AppLayoutView>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -68,7 +69,7 @@ export const Scrolled: Story = {
             }}
         >
             <Box component="header" sx={{position: 'fixed', top: 0, left: 0, right: 0, zIndex: 1100}}>
-                <AppHeader user={args.user} logoutUrl={args.logoutUrl} isScrolled={true}/>
+                <AppHeader user={args.user} logoutUrl={args.logoutUrl} activeSection={args.activeSection} isScrolled={true}/>
             </Box>
             <Box component="main" sx={{marginTop: 0, padding: {xs: 2, sm: 3, md: 4}, flexGrow: 1}}>
                 <Box
@@ -92,9 +93,5 @@ export const Scrolled: Story = {
 };
 
 export const TagsSection: Story = {
-    parameters: {
-        nextjs: {
-            navigation: {pathname: '/tags'},
-        },
-    },
+    args: {activeSection: 'tags'},
 };

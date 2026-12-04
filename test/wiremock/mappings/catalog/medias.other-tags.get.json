@@ -1,0 +1,11 @@
+{
+  "priority": 5,
+  "request": {
+    "method": "GET",
+    "urlPath": "/api/v1/medias"
+  },
+  "response": {
+    "status": 200,
+    "jsonBody": []
+  }
+}
