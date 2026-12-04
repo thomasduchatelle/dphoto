@@ -1,9 +1,9 @@
 import {ThunkDeclaration} from "@/libs/dthunks";
 import {setFavoriteThunk, SetFavoritePort, SetFavoriteThunk} from "../media-favorite";
 import {TagPageDispatch, TagPageState} from "./language";
-import {loadTagMediasDeclaration} from "./thunk-loadTagMedias";
+import {loadTagPageDeclaration} from "./thunk-loadTagPage";
 
-export type {SearchMediasByTagPort} from "./thunk-loadTagMedias";
+export type {SearchMediasByTagPort} from "./thunk-loadTagPage";
 
 const setFavoriteDeclaration: ThunkDeclaration<
     TagPageState,
@@ -18,6 +18,6 @@ const setFavoriteDeclaration: ThunkDeclaration<
 };
 
 export const tagPageThunks = {
-    loadTagMedias: loadTagMediasDeclaration,
+    loadTagPage: loadTagPageDeclaration,
     setFavorite: setFavoriteDeclaration,
 };

@@ -1,9 +1,11 @@
 'use client';
 
 import {Box} from '@mui/material';
+import {usePathname} from 'next/navigation';
 import {ReactNode, useEffect, useState} from 'react';
 import {AppHeader} from './AppHeader';
 import {AppBackground} from './AppBackground';
+import {AppSection} from './AppNav';
 import {AuthenticatedUser} from '@/libs/security/session-service';
 
 export interface AppLayoutProps {
@@ -12,7 +14,15 @@ export interface AppLayoutProps {
     logoutUrl: string;
 }
 
-export default function AppLayout({children, user, logoutUrl}: AppLayoutProps) {
+export default function AppLayout(props: AppLayoutProps) {
+    return <AppLayoutView {...props} activeSection={usePathname().startsWith('/tags') ? 'tags' : 'albums'}/>;
+}
+
+export interface AppLayoutViewProps extends AppLayoutProps {
+    activeSection: AppSection;
+}
+
+export function AppLayoutView({children, user, logoutUrl, activeSection}: AppLayoutViewProps) {
     const [isScrolled, setIsScrolled] = useState(false);
 
     useEffect(() => {
@@ -36,7 +46,7 @@ export default function AppLayout({children, user, logoutUrl}: AppLayoutProps) {
                     zIndex: 1100,
                 }}
             >
-                <AppHeader user={user} logoutUrl={logoutUrl} isScrolled={isScrolled}/>
+                <AppHeader user={user} logoutUrl={logoutUrl} activeSection={activeSection} isScrolled={isScrolled}/>
             </Box>
             <Box
                 component="main"

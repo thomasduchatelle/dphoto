@@ -2,9 +2,10 @@ import {describe, expect, it} from "vitest";
 import {Action} from "@/libs/daction";
 import {Media, MediaId, Owner} from "../language";
 import {SetFavoritePort} from "../media-favorite";
+import {ListTagsPort} from "../common/port-listTags";
 import {herselfUser, someMediasByDays, twoAlbums} from "../tests/test-helper-state";
 import {initialTagPageState, TagPageState} from "./language";
-import {SearchMediasByTagPort} from "./thunk-loadTagMedias";
+import {SearchMediasByTagPort} from "./thunk-loadTagPage";
 import {tagPageSelector} from "./selector-tagPage";
 import {tagPageThunks} from "./thunks";
 
@@ -25,10 +26,18 @@ const likedMediaOfHerself: Media = {
     favoritedBy: [herselfUser],
 };
 
-class FakeCatalogAdapter implements SearchMediasByTagPort, SetFavoritePort {
+class FakeCatalogAdapter implements SearchMediasByTagPort, ListTagsPort, SetFavoritePort {
     public unfavorited: Array<{ owner: Owner, mediaId: MediaId }> = [];
 
-    constructor(private readonly mediasByTag: Map<string, Media[]> = new Map(), private readonly failure?: Error) {
+    constructor(
+        private readonly mediasByTag: Map<string, Media[]> = new Map(),
+        private readonly failure?: Error,
+        private readonly tags: string[] | Error = [],
+    ) {
+    }
+
+    listTags(): Promise<string[]> {
+        return this.tags instanceof Error ? Promise.reject(this.tags) : Promise.resolve(this.tags);
     }
 
     searchMediasByTag(tag: string): Promise<Media[]> {
@@ -61,8 +70,8 @@ async function runThunks(...thunks: TagPageThunk[]): Promise<TagPageState> {
     return state;
 }
 
-const loadTagMedias = (adapter: FakeCatalogAdapter, tag: string): TagPageThunk =>
-    (dispatch) => tagPageThunks.loadTagMedias.factory({dispatch, adapter, partialState: {}})(tag);
+const loadTagPage = (adapter: FakeCatalogAdapter, tag: string): TagPageThunk =>
+    (dispatch) => tagPageThunks.loadTagPage.factory({dispatch, adapter, partialState: {}})(tag);
 
 const setFavorite = (adapter: FakeCatalogAdapter, media: Media, favorite: boolean): TagPageThunk =>
     (dispatch) => tagPageThunks.setFavorite.factory({dispatch, adapter, partialState: {}})(media, favorite);
@@ -71,39 +80,102 @@ describe("tag page", () => {
     it("should list the liked medias across owners grouped by day, newest day first", async () => {
         const adapter = new FakeCatalogAdapter(new Map([["favorite", [likedMediaOfHerself, likedMediaOfMyself]]]));
 
-        const state = await runThunks(loadTagMedias(adapter, "favorite"));
+        const state = await runThunks(loadTagPage(adapter, "favorite"));
 
-        expect(tagPageSelector(state)).toEqual({
-            medias: [
-                {day: new Date(2025, 1, 10), medias: [likedMediaOfHerself]},
-                {day: new Date(2025, 0, 5), medias: [likedMediaOfMyself]},
-            ],
-        });
+        expect(tagPageSelector(state).medias).toEqual([
+            {day: new Date(2025, 1, 10), medias: [likedMediaOfHerself]},
+            {day: new Date(2025, 0, 5), medias: [likedMediaOfMyself]},
+        ]);
     });
 
     it("should list no media when none is liked", async () => {
         const adapter = new FakeCatalogAdapter();
 
-        const state = await runThunks(loadTagMedias(adapter, "favorite"));
+        const state = await runThunks(loadTagPage(adapter, "favorite"));
 
-        expect(tagPageSelector(state)).toEqual({medias: []});
+        expect(tagPageSelector(state).medias).toEqual([]);
     });
 
     it("should hold the error for the page to throw when the medias cannot be loaded", async () => {
         const cause = new Error("TEST boom");
         const adapter = new FakeCatalogAdapter(new Map(), cause);
 
-        const state = await runThunks(loadTagMedias(adapter, "favorite"));
+        const state = await runThunks(loadTagPage(adapter, "favorite"));
 
-        expect(state.error).toEqual(new Error("failed to load medias of tag 'favorite': TEST boom", {cause}));
-        expect(tagPageSelector(state)).toEqual({medias: []});
+        expect(state.error).toEqual(new Error("failed to load the tag page of 'favorite': TEST boom", {cause}));
+        expect(tagPageSelector(state).medias).toEqual([]);
+    });
+
+    it("should offer the favorites, selected by default, and the tags of the owner grouped by namespace", async () => {
+        const adapter = new FakeCatalogAdapter(new Map(), undefined, ["people:leia", "people:luke", "place:dagobah"]);
+
+        const state = await runThunks(loadTagPage(adapter, "favorite"));
+
+        expect(tagPageSelector(state)).toEqual({
+            favorites: {href: "/tags", selected: true},
+            selectedTag: undefined,
+            tagGroups: [
+                {
+                    namespace: "people",
+                    tags: [
+                        {tag: "people:leia", value: "leia", href: "/tags?tag=people:leia", selected: false},
+                        {tag: "people:luke", value: "luke", href: "/tags?tag=people:luke", selected: false},
+                    ],
+                },
+                {
+                    namespace: "place",
+                    tags: [
+                        {tag: "place:dagobah", value: "dagobah", href: "/tags?tag=place:dagobah", selected: false},
+                    ],
+                },
+            ],
+            medias: [],
+        });
+    });
+
+    it("should show the medias carrying the selected tag, and mark it as selected in the switcher", async () => {
+        const taggedMedia: Media = {...likedMediaOfMyself, favorited: false, tags: ["people:luke"]};
+        const adapter = new FakeCatalogAdapter(
+            new Map([["favorite", [likedMediaOfHerself]], ["people:luke", [taggedMedia]]]),
+            undefined,
+            ["people:leia", "people:luke"],
+        );
+
+        const state = await runThunks(loadTagPage(adapter, "people:luke"));
+
+        expect(tagPageSelector(state)).toEqual({
+            favorites: {href: "/tags", selected: false},
+            selectedTag: {namespace: "people", value: "luke"},
+            tagGroups: [
+                {
+                    namespace: "people",
+                    tags: [
+                        {tag: "people:leia", value: "leia", href: "/tags?tag=people:leia", selected: false},
+                        {tag: "people:luke", value: "luke", href: "/tags?tag=people:luke", selected: true},
+                    ],
+                },
+            ],
+            medias: [
+                {day: new Date(2025, 0, 5), medias: [taggedMedia]},
+            ],
+        });
+    });
+
+    it("should still show the favorites, without the tags in the switcher, when the tags of the user cannot be loaded", async () => {
+        const adapter = new FakeCatalogAdapter(new Map([["favorite", [likedMediaOfHerself]]]), undefined, new Error("TEST tags unavailable"));
+
+        const state = await runThunks(loadTagPage(adapter, "favorite"));
+
+        expect(state.error).toBeUndefined();
+        expect(tagPageSelector(state).tagGroups).toEqual([]);
+        expect(tagPageSelector(state).medias).toEqual([{day: new Date(2025, 1, 10), medias: [likedMediaOfHerself]}]);
     });
 
     it("should keep an unliked media on the page, with its star emptied, so the user can change their mind", async () => {
         const adapter = new FakeCatalogAdapter(new Map([["favorite", [likedMediaOfHerself, likedMediaOfMyself]]]));
 
         const state = await runThunks(
-            loadTagMedias(adapter, "favorite"),
+            loadTagPage(adapter, "favorite"),
             setFavorite(adapter, likedMediaOfHerself, false),
         );
 
@@ -119,7 +191,7 @@ describe("tag page", () => {
         const adapter = new FakeCatalogAdapter(new Map([["favorite", [likedMediaOfHerself, sameContentOfMyself]]]));
 
         const state = await runThunks(
-            loadTagMedias(adapter, "favorite"),
+            loadTagPage(adapter, "favorite"),
             setFavorite(adapter, likedMediaOfHerself, false),
         );
 
@@ -133,7 +205,7 @@ describe("tag page", () => {
         const adapter = new FakeCatalogAdapter(new Map([["favorite", [likedMediaOfMyself]]]));
 
         const state = await runThunks(
-            loadTagMedias(adapter, "favorite"),
+            loadTagPage(adapter, "favorite"),
             setFavorite(adapter, likedMediaOfMyself, false),
             setFavorite(adapter, likedMediaOfMyself, true),
         );

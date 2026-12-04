@@ -2,7 +2,7 @@ import type {Meta, StoryObj} from '@storybook/nextjs-vite';
 import {fn} from 'storybook/test';
 import {Box} from '@mui/material';
 import {AlbumPageContentView} from './index';
-import AppLayout from '@/components/AppLayout';
+import {AppLayoutView} from '@/components/AppLayout';
 import {CatalogViewerState, MediaType, MediaWithinADay, UserDetails} from '@/domains/catalog/language';
 import {catalogViewerPageSelector} from '@/domains/catalog/navigation/selector-catalog-viewer-page';
 import {loadedStateWithTwoAlbums, sampleAlbums, someMediasByDays,} from '@/domains/catalog/tests/test-helper-state';
@@ -236,16 +236,17 @@ const meta = {
     parameters: {layout: 'fullscreen'},
     decorators: [
         (Story: () => React.ReactNode) => (
-            <AppLayout
+            <AppLayoutView
                 user={{
                     name: 'Tony Stark',
                     email: 'tony@stark-industries.com',
                     picture: '/tonystark-profile.jpg',
                     isOwner: true,
                 }}
-                logoutUrl="/auth/logout">
+                logoutUrl="/auth/logout"
+                activeSection="albums">
                 <Story/>
-            </AppLayout>
+            </AppLayoutView>
         ),
     ],
     args: {...baseSelection, ...actionArgs},

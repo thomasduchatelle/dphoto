@@ -5,15 +5,16 @@ import Link from '@/components/Link';
 import Image from 'next/image';
 import {AuthenticatedUser} from '@/libs/security/session-service';
 import {UserMenu} from './UserMenu';
-import {AppNav} from './AppNav';
+import {AppNav, AppSection} from './AppNav';
 
 export interface AppHeaderProps {
     user: AuthenticatedUser;
     logoutUrl: string;
+    activeSection: AppSection;
     isScrolled?: boolean;
 }
 
-export const AppHeader = ({user, logoutUrl, isScrolled = false}: AppHeaderProps) => {
+export const AppHeader = ({user, logoutUrl, activeSection, isScrolled = false}: AppHeaderProps) => {
     return (
         <AppBar
             position="static"
@@ -56,7 +57,7 @@ export const AppHeader = ({user, logoutUrl, isScrolled = false}: AppHeaderProps)
                         style={{objectFit: 'contain'}}
                     />
                 </Box>
-                <AppNav/>
+                <AppNav activeSection={activeSection}/>
                 <Box sx={{flexGrow: 1}}/>
                 <UserMenu user={user} logoutUrl={logoutUrl}/>
             </Toolbar>

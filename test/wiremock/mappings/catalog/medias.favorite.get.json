@@ -22,6 +22,10 @@
           "owner": "tony@stark.com",
           "folderName": "/2022-02_Subnautica"
         },
+        "tags": [
+          "creature:leviathan",
+          "place:lost-river"
+        ],
         "favorited": true,
         "favoritedBy": [
           "hulk@avenger.com"

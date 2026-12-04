@@ -1,6 +1,6 @@
 # 04 — Tag switcher on the Tags page
 
-Status: ready
+Status: done
 
 ## Description
 
@@ -23,6 +23,14 @@ Load the `nextjs` and `ui-components` skills.
 - Selecting a tag shows all its medias across albums; the tag appears in the URL.
 - Landing on the page still defaults to the favorites.
 - Covered by Storybook/visual and unit tests.
+
+## Prototype
+
+The page title used as a drop-down was not user-friendly. Six variants were compared on `/tags` (chip bar, sidebar
+list, namespace tabs, search field, title drop-down, sidebar with chips) on the branch
+`prototype/2026-11-media-tagging-tag-switcher`. Verdict: a sidebar where the tags are chips grouped by collapsible
+namespaces, with the favorites on top; it becomes a drawer on small screens. The count of tags per namespace was
+dropped: it adds no value.
 
 ## Out of scope
 
