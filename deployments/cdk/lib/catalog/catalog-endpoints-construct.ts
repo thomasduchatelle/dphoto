@@ -131,7 +131,7 @@ export class CatalogEndpointsConstruct extends Construct {
         const listTags = createSingleRouteEndpoint(this, 'ListTags', {
             ...endpointProps,
             functionName: 'list-tags',
-            path: '/api/v1/owners/{owner}/tags',
+            path: '/api/v1/tags',
             method: apigatewayv2.HttpMethod.GET,
         });
         catalogStore.grantCatalogReadAccess(listTags.lambda);

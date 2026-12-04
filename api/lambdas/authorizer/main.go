@@ -171,10 +171,10 @@ var supportedRoutes = []AuthorizedRoute{
 		},
 	},
 	{
-		Route: Route{Pattern: "/api/v1/owners/{owner}/tags", Method: "GET"},
+		Route: Route{Pattern: "/api/v1/tags", Method: "GET"},
 		Authorize: func(ctx context.Context, authoriser *catalogacl.CatalogAuthorizer, user usermodel.CurrentUser, pathParams map[string]string) error {
-			// list-tags
-			return authoriser.CanManageTags(ctx, user, ownermodel.Owner(pathParams["owner"]))
+			// list-tags - no specific permission check needed (user is authenticated): only the tags of the user's own owner are listed
+			return nil
 		},
 	},
 	{

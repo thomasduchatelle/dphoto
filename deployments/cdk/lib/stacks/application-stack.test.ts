@@ -91,7 +91,7 @@ describe('DPhotoApplicationStack', () => {
         const tagMediaFunction = findLambdaByRoute(template, '/api/v1/owners/{owner}/medias/{mediaId}/tags/{tag}', 'PUT');
         expect(tagMediaFunction).toBeDefined();
 
-        const listTagsFunction = findLambdaByRoute(template, '/api/v1/owners/{owner}/tags', 'GET');
+        const listTagsFunction = findLambdaByRoute(template, '/api/v1/tags', 'GET');
         expect(listTagsFunction).toBeDefined();
 
         const favoriteMediaFunction = findLambdaByRoute(template, '/api/v1/owners/{owner}/medias/{mediaId}/favorite', 'PUT');
