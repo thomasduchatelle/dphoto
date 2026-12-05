@@ -3,6 +3,7 @@
 import {useState} from 'react';
 import {Box, IconButton} from '@mui/material';
 import LocalOfferIcon from '@mui/icons-material/LocalOffer';
+import LocalOfferOutlinedIcon from '@mui/icons-material/LocalOfferOutlined';
 import PlayCircleOutlineIcon from '@mui/icons-material/PlayCircleOutline';
 import DownloadIcon from '@mui/icons-material/Download';
 import Link from '@/components/Link';
@@ -25,7 +26,9 @@ export function MediaThumbnail({media, onSetFavorite, tagging}: MediaThumbnailPr
     const downloadName = media.contentPath.split('/').pop() || media.id;
     const hasFavorites = media.favorited || media.favoritedBy.length > 0;
     const activeTag = tagging?.activeTag;
+    const canTag = tagging !== undefined && tagging.taggingMode !== 'disabled';
     const [tagPopoverAnchor, setTagPopoverAnchor] = useState<HTMLElement | null>(null);
+    const tagPopoverOpen = Boolean(tagPopoverAnchor);
 
     const handleDownload = (e: React.MouseEvent) => {
         // The thumbnail is itself a link; stop navigation and trigger a plain
@@ -66,9 +69,12 @@ export function MediaThumbnail({media, onSetFavorite, tagging}: MediaThumbnailPr
                         display: {lg: 'flex'},
                     },
                     '& .MediaThumbnail-star': {
-                        display: hasFavorites ? 'flex' : {xs: 'flex', lg: 'none'},
+                        display: hasFavorites || tagPopoverOpen ? 'flex' : {xs: 'flex', lg: 'none'},
                     },
-                    '&:hover .MediaThumbnail-star': {
+                    '& .MediaThumbnail-tag': {
+                        display: tagPopoverOpen ? 'flex' : {xs: 'flex', lg: 'none'},
+                    },
+                    '&:hover .MediaThumbnail-star, &:hover .MediaThumbnail-tag': {
                         display: 'flex',
                     },
                 }}
@@ -80,30 +86,32 @@ export function MediaThumbnail({media, onSetFavorite, tagging}: MediaThumbnailPr
                     loading="lazy"
                     sx={{width: '100%', height: '100%', objectFit: 'cover', display: 'block'}}
                 />
-                <Box className="MediaThumbnail-star" sx={{position: 'absolute', top: 0, right: 0, p: 0.25}}>
-                    <FavoriteStar favorited={media.favorited} favoritedBy={media.favoritedBy} onChange={(favorite) => onSetFavorite(media, favorite)}/>
+                <Box sx={{position: 'absolute', top: 0, right: 0, p: 0.25, display: 'flex'}}>
+                    {canTag && (
+                        <IconButton
+                            className="MediaThumbnail-tag"
+                            aria-label="Tag this photo"
+                            size="small"
+                            onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                setTagPopoverAnchor(e.currentTarget);
+                            }}
+                            sx={{
+                                color: 'rgba(255,255,255,0.85)',
+                                filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.6))',
+                                p: 0.5,
+                            }}
+                        >
+                            {media.tags.length > 0
+                                ? <LocalOfferIcon sx={{fontSize: '1.2rem'}}/>
+                                : <LocalOfferOutlinedIcon sx={{fontSize: '1.2rem'}}/>}
+                        </IconButton>
+                    )}
+                    <Box className="MediaThumbnail-star">
+                        <FavoriteStar favorited={media.favorited} favoritedBy={media.favoritedBy} onChange={(favorite) => onSetFavorite(media, favorite)}/>
+                    </Box>
                 </Box>
-                {tagging?.taggingMode === 'active' && (
-                    <IconButton
-                        aria-label="Tag this photo"
-                        size="small"
-                        onClick={(e) => {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            setTagPopoverAnchor(e.currentTarget);
-                        }}
-                        sx={{
-                            position: 'absolute',
-                            top: 4,
-                            left: 4,
-                            display: {xs: 'flex', md: 'none'},
-                            color: 'common.white',
-                            bgcolor: 'rgba(0,0,0,0.5)',
-                        }}
-                    >
-                        <LocalOfferIcon sx={{fontSize: '1rem'}}/>
-                    </IconButton>
-                )}
                 {media.type === MediaType.VIDEO && (
                     <Box
                         sx={{
@@ -181,7 +189,7 @@ export function MediaThumbnail({media, onSetFavorite, tagging}: MediaThumbnailPr
                     )}
                 </Box>
             </Box>
-            {tagging?.taggingMode === 'active' && (
+            {canTag && (
                 <MediaTagPopover
                     media={media}
                     anchorEl={tagPopoverAnchor}

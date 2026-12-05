@@ -246,9 +246,7 @@ export function AlbumPageContentView({
             <PreviousAlbumBanner album={previousAlbum}/>
             <AlbumActionsFab
                 isOwner={displayedAlbumIsOwned}
-                taggingMode={taggingMode}
                 onPlay={onPlay}
-                onToggleTaggingMode={onToggleTaggingMode}
                 onShare={onShare}
                 onRename={onRename}
                 onEditDates={onEditDates}

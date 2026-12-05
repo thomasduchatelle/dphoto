@@ -237,9 +237,11 @@ Only the **owner** of the album sees tags and tagging mode.
    of the thumbnail, under the source, time and download button; in tagging mode, the overlay is always shown and each
    chip has a remove (✕) button.
    On mobile, tags are hidden on the grid.
-5. **Mobile (xs–sm) — per-photo tag icon**: no banner; in tagging mode each photo shows a tag icon which opens a
-   popover: the photo's tags (removable) | suggested tags (click = toggle on this photo) | `+ More…` (the tag picker,
-   applying the picked tag on this photo).
+5. **Per-photo tag icon**: each photo shows a tag icon at the top right, left of the favourite star (filled when the
+   photo has at least one tag, outlined otherwise). Like the star, it is always visible on mobile and visible on hover
+   on desktop. It opens a popover: the photo's tags (removable) | suggested tags (click = toggle on this photo) |
+   `+ More…` (the tag picker, applying the picked tag on this photo). There is no tagging mode on mobile: no banner, and
+   no `Tag` action in the floating actions button.
 6. **Suggested tags**: the tags used recently in this page session first (client-side, reset on refresh), then the
    owner's other tags (`GET /api/v1/tags`), up to ~7 on the banner and ~6 in the popover.
 7. Toggling a tag is optimistic and reverted on failure (`PUT` / `DELETE …/medias/{mediaId}/tags/{tag}`).

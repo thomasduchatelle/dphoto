@@ -447,8 +447,8 @@ export const TaggingModeWithActiveTag: Story = {
 };
 
 const recentlyUsedTagsState: CatalogViewerState = {
-    ...taggingModeState,
-    tagging: {...taggingModeState.tagging, recentTags: ['place:sea', 'people:luke']},
+    ...taggedState,
+    tagging: {...taggedState.tagging, recentTags: ['place:sea', 'people:luke']},
 };
 
 const openTagPopoverOnSmallScreens = (photoIndex: number) => async ({canvasElement}: { canvasElement: HTMLElement }) => {
@@ -458,12 +458,12 @@ const openTagPopoverOnSmallScreens = (photoIndex: number) => async ({canvasEleme
     }
 };
 
-export const TaggingModePhotoPopover: Story = {
+export const PhotoTagPopover: Story = {
     args: catalogViewerPageSelector(recentlyUsedTagsState),
     play: openTagPopoverOnSmallScreens(0),
 };
 
-export const TaggingModeUntaggedPhotoPopover: Story = {
+export const UntaggedPhotoTagPopover: Story = {
     args: catalogViewerPageSelector(recentlyUsedTagsState),
     play: openTagPopoverOnSmallScreens(1),
 };
