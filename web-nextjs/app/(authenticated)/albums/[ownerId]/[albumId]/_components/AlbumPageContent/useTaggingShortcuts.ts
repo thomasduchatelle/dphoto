@@ -1,5 +1,5 @@
 import {useEffect} from 'react';
-import {TaggingMode} from '@/domains/catalog/navigation';
+import {TaggingSelection} from '@/domains/catalog/language';
 
 export type TaggingShortcut = 'toggle' | 'exit';
 
@@ -22,9 +22,10 @@ export function taggingShortcutOf(event: KeyboardEvent, taggingMode: boolean): T
     return undefined;
 }
 
-export function useTaggingShortcuts(taggingMode: TaggingMode, onToggle: () => void, onExit: () => void) {
+export function useTaggingShortcuts({taggingMode, taggingMedia}: TaggingSelection, onToggle: () => void, onExit: () => void) {
+    const mediaTagsOpened = taggingMedia !== undefined;
     useEffect(() => {
-        if (taggingMode === 'disabled') {
+        if (taggingMode === 'disabled' || mediaTagsOpened) {
             return;
         }
 
@@ -40,5 +41,5 @@ export function useTaggingShortcuts(taggingMode: TaggingMode, onToggle: () => vo
 
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [taggingMode, onToggle, onExit]);
+    }, [taggingMode, mediaTagsOpened, onToggle, onExit]);
 }

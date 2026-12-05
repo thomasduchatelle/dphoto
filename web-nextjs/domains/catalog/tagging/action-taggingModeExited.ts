@@ -1,0 +1,12 @@
+import {createAction} from "@/libs/daction";
+import {CatalogViewerState} from "../language";
+
+export const taggingModeExited = createAction<CatalogViewerState>(
+    "taggingModeExited",
+    (current: CatalogViewerState): CatalogViewerState => ({
+        ...current,
+        tagging: {...current.tagging, taggingMode: undefined},
+    })
+);
+
+export type TaggingModeExited = ReturnType<typeof taggingModeExited>;

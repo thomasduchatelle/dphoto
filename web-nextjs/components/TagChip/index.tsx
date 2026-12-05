@@ -6,13 +6,14 @@ import CloseIcon from '@mui/icons-material/Close';
 export interface TagChipProps {
     tag: string;
     active?: boolean;
-    size?: 'tiny' | 'small';
+    size?: 'tiny' | 'small' | 'medium';
     onClick?: () => void;
     onDelete?: () => void;
 }
 
 export function TagChip({tag, active = false, size = 'small', onClick, onDelete}: TagChipProps) {
     const tiny = size === 'tiny';
+    const medium = size === 'medium';
     return (
         <Chip
             label={tag}
@@ -24,8 +25,8 @@ export function TagChip({tag, active = false, size = 'small', onClick, onDelete}
             })}
             deleteIcon={<CloseIcon aria-label={`Remove ${tag}`}/>}
             sx={{
-                height: tiny ? 20 : 26,
-                fontSize: tiny ? '0.6rem' : '0.75rem',
+                height: tiny ? 20 : medium ? 32 : 26,
+                fontSize: tiny ? '0.6rem' : medium ? '0.85rem' : '0.75rem',
                 color: active ? 'primary.contrastText' : 'common.white',
                 bgcolor: active ? 'primary.main' : 'rgba(255,255,255,0.22)',
                 '&.MuiChip-clickable:hover': {

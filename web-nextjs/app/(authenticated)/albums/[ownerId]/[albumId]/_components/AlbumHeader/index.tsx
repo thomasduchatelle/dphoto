@@ -3,8 +3,7 @@
 import {Box, IconButton, Stack, Tooltip, Typography} from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import Link from '@/components/Link';
-import {Album} from '@/domains/catalog/language';
-import {TaggingMode} from '@/domains/catalog/navigation';
+import {Album, TaggingMode} from '@/domains/catalog/language';
 import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import ShareIcon from "@mui/icons-material/Share";
 import DriveFileRenameOutlineIcon from "@mui/icons-material/DriveFileRenameOutline";
