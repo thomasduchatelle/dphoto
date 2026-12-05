@@ -1,23 +1,17 @@
 import {Box, Typography} from '@mui/material';
-import {Media, MediaWithinADay} from '@/domains/catalog/language';
-import {TaggingMode} from '@/domains/catalog/navigation';
+import {Media, MediaWithinADay, TaggingSelection} from '@/domains/catalog/language';
+import type {TaggingHandlers} from '@/domains/catalog/thunks';
 import {toLocaleDateWithDay} from "@/libs/dates";
 import {MediaThumbnail} from './MediaThumbnail';
-
-export interface MediaGridTagging {
-    taggingMode: TaggingMode;
-    activeTag?: string;
-    onToggleActiveTag: (media: Media) => void;
-    onRemoveTag: (media: Media, tag: string) => void;
-}
 
 export interface MediaGridProps {
     medias: MediaWithinADay[];
     onSetFavorite: (media: Media, favorite: boolean) => void;
-    tagging?: MediaGridTagging;
+    tagging?: TaggingSelection;
+    taggingHandlers?: TaggingHandlers;
 }
 
-export function MediaGrid({medias, onSetFavorite, tagging}: MediaGridProps) {
+export function MediaGrid({medias, onSetFavorite, tagging, taggingHandlers}: MediaGridProps) {
     return (
         <Box sx={(theme) => ({
             borderTop: '1px solid rgba(255,255,255,0.07)',
@@ -41,6 +35,7 @@ export function MediaGrid({medias, onSetFavorite, tagging}: MediaGridProps) {
                                 media={media}
                                 onSetFavorite={onSetFavorite}
                                 tagging={tagging}
+                                taggingHandlers={taggingHandlers}
                             />
                         ))}
                     </Box>

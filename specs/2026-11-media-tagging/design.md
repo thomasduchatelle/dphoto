@@ -226,20 +226,28 @@ Only the **owner** of the album sees tags and tagging mode.
 1. **Enter / exit**: a `Tag` button in the album header, with a tooltip giving the shortcut (no inline helper text);
    the plain `t` key (no modifier, ignored while typing in a field) toggles the mode; `Esc` or the banner's button
    exits it.
-2. **Desktop (md+) — the banner**: a sticky banner above the grid shows the active tag ("Pick a tag to apply" /
-   "Click photos to toggle"), the **suggested tags** as chips (click = becomes the active tag), and a `+ More…` chip
-   opening the **tag picker**. While a tag is active, clicking a photo **toggles** it (adds if absent, removes if
-   present), and the photos carrying it are outlined; clicking a photo no longer opens the viewer.
-3. **Tag picker**: a modal with a MUI `Autocomplete` (free solo) over the owner's tags: `Enter` uses the tag as
-   typed, `Tab` / arrows pick an existing one (native behaviour). The input is normalised; a tag without
-   `namespace:value` (including `favorite`) is refused with an inline error.
+2. **Desktop (md+) — the banner**: a sticky banner above the grid with the **tag search** (below) on the left, and the
+   hint ("Pick a tag to apply" / "Click photos to toggle") with the Exit button on the right. Selecting a tag makes it
+   the active tag. While a tag is active, clicking a photo **toggles** it (adds if absent, removes if present);
+   clicking a photo no longer opens the viewer.
+3. **Tag search**: the same component in the banner and in the tags of a photo: a text field followed by the
+   recommended tags as chips. Typing filters the recommendations among all the known tags (those containing the
+   normalised input). `Enter`, or the ✓ at the end of the field, uses the text **as typed** (normalised); `Tab`
+   selects the first recommendation not already selected. A tag without `namespace:value` (including `favorite`) is
+   refused with an inline error. The field is cleared once a tag is selected.
 4. **Tags on the thumbnails**: on desktop, the owner sees the tags of each photo as small chips in the hover overlay
    of the thumbnail, under the source, time and download button; in tagging mode, the overlay is always shown and each
    chip has a remove (✕) button.
    On mobile, tags are hidden on the grid.
-5. **Mobile (xs–sm) — per-photo tag icon**: no banner; in tagging mode each photo shows a tag icon which opens a
-   popover: the photo's tags (removable) | suggested tags (click = toggle on this photo) | `+ More…` (the tag picker,
-   applying the picked tag on this photo).
-6. **Suggested tags**: the tags used recently in this page session first (client-side, reset on refresh), then the
-   owner's other tags (`GET /api/v1/tags`), up to ~7 on the banner and ~6 in the popover.
-7. Toggling a tag is optimistic and reverted on failure (`PUT` / `DELETE …/medias/{mediaId}/tags/{tag}`).
+5. **Per-photo tag icon**: each photo shows a tag icon at the top right, left of the favourite star (filled when the
+   photo has at least one tag, outlined otherwise). Like the star, it is always visible on mobile and visible on hover
+   on desktop. It opens the **tags of the photo**: a bottom sheet below `lg` (mini photo, "Tags", "Done"), a popover
+   anchored to the icon from `lg`; both contain the tag search, selecting a tag toggles it on the photo, and `Enter`
+   adds it. There is no tagging mode on mobile: no banner, and no `Tag` action in the floating actions button.
+6. **Recommended tags** (`MAX_RECOMMENDED_TAGS` = 10): the selected tags first (the active tag in the banner, the
+   photo's tags for a photo), then the tags added or removed recently in this page session (client-side, the 10 most
+   recent, reset on refresh), then the owner's other tags (`GET /api/v1/tags`, loaded once, before the banner or the
+   tags of a photo open). For a photo, the number of recommendations is the number of its tags plus 3, or 10 if it is
+   more. While searching, only the matching tags are recommended, in the same order and within the same limit.
+7. Toggling a tag is optimistic and reverted on failure (`PUT` / `DELETE …/medias/{mediaId}/tags/{tag}`); a failure,
+   or tags that cannot be loaded, is reported in a toaster.

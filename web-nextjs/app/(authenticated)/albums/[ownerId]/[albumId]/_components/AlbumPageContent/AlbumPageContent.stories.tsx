@@ -23,7 +23,7 @@ const multiDayMedias: MediaWithinADay[] = [
                 contentPath: '/thumbnails/clair-obscur-1.jpg',
                 thumbnailUrl: '/thumbnails/clair-obscur-1.jpg',
                 source: '',
-                tags: [],
+                tags: ['people:luke', 'place:beach'],
                 favorited: false,
                 favoritedBy: [],
             },
@@ -49,7 +49,7 @@ const multiDayMedias: MediaWithinADay[] = [
                 contentPath: '/thumbnails/clair-obscur-3.jpg',
                 thumbnailUrl: '/video-placeholder.png',
                 source: '',
-                tags: [],
+                tags: ['people:luke'],
                 favorited: false,
                 favoritedBy: [],
             },
@@ -62,7 +62,7 @@ const multiDayMedias: MediaWithinADay[] = [
                 contentPath: '/thumbnails/clair-obscur-4.jpg',
                 thumbnailUrl: '/thumbnails/clair-obscur-4.jpg',
                 source: '',
-                tags: [],
+                tags: ['activity:ski', 'people:leia', 'people:luke', 'place:mountain'],
                 favorited: false,
                 favoritedBy: [],
             },
@@ -88,7 +88,7 @@ const multiDayMedias: MediaWithinADay[] = [
                 contentPath: '/thumbnails/astro-bot-02.jpg',
                 thumbnailUrl: '/thumbnails/astro-bot-02.jpg',
                 source: '',
-                tags: [],
+                tags: ['place:beach'],
                 favorited: false,
                 favoritedBy: [],
             },
@@ -216,6 +216,13 @@ const baseState: CatalogViewerState = {
     albums: sampleAlbums,
     mediasLoadedFromAlbumId: sampleAlbums[1].albumId,
     medias: multiDayMedias,
+    tagging: {
+        recentTags: ['place:sea', 'people:luke'],
+        ownerTags: [
+            'activity:hike', 'activity:ski', 'event:birthday', 'event:christmas', 'people:han', 'people:leia',
+            'people:luke', 'people:yoda', 'place:beach', 'place:home', 'place:mountain', 'place:sea',
+        ],
+    },
 };
 
 const baseSelection = catalogViewerPageSelector(baseState);
@@ -228,12 +235,21 @@ const actionArgs = {
     onDelete: fn(),
     onCreateAlbum: fn(),
     onSetFavorite: fn(),
-    onToggleTaggingMode: fn(),
-    onExitTaggingMode: fn(),
-    onActivateTag: fn(),
-    onOpenTagPicker: fn(),
-    onToggleActiveTag: fn(),
-    onRemoveTag: fn(),
+    taggingHandlers: {
+        toggleTaggingMode: fn(),
+        exitTaggingMode: fn(),
+        changeTaggingModeSearch: fn(),
+        activateTag: fn(),
+        submitTaggingModeSearch: fn(),
+        toggleActiveTag: fn(),
+        openMediaTags: fn(),
+        closeMediaTags: fn(),
+        changeMediaTagSearch: fn(),
+        toggleMediaTag: fn(),
+        submitMediaTagSearch: fn(),
+        removeTag: fn(),
+        dismissTaggingFailure: fn(),
+    },
 };
 
 const meta = {
@@ -344,7 +360,7 @@ export const WithError: Story = {
 export const Viewer: Story = {
     args: {
         displayedAlbumIsOwned: false,
-        taggingMode: 'disabled',
+        tagging: {taggingMode: 'disabled'},
     },
 };
 
@@ -395,60 +411,46 @@ export const VisitorFavorites: Story = {
     args: {
         ...catalogViewerPageSelector(favoritesState),
         displayedAlbumIsOwned: false,
-        taggingMode: 'disabled',
+        tagging: {taggingMode: 'disabled'},
     },
 };
 
-const taggedState: CatalogViewerState = {
+const withTagging = (tagging: Partial<CatalogViewerState['tagging']>): CatalogViewerState => ({
     ...baseState,
-    medias: [
-        {
-            day: new Date(2025, 3, 25),
-            medias: [
-                {...multiDayMedias[0].medias[0], tags: ['people:luke', 'place:beach']},
-                multiDayMedias[0].medias[1],
-                {...multiDayMedias[0].medias[2], tags: ['people:luke']},
-                {...multiDayMedias[0].medias[3], tags: ['activity:ski', 'people:leia', 'people:luke', 'place:mountain'], favorited: true},
-                multiDayMedias[0].medias[4],
-                {...multiDayMedias[0].medias[5], tags: ['place:beach']},
-            ],
-        },
-    ],
-    tagging: {
-        enabled: false,
-        recentTags: [],
-        ownerTags: ['activity:hike', 'activity:ski', 'people:leia', 'people:luke', 'place:beach', 'place:home', 'place:mountain', 'place:sea'],
-    },
-};
-
-export const WithTags: Story = {
-    args: catalogViewerPageSelector(taggedState),
-    decorators: [overlayVisible],
-};
-
-const taggingModeState: CatalogViewerState = {
-    ...taggedState,
-    tagging: {...taggedState.tagging, enabled: true},
-};
+    tagging: {...baseState.tagging, ...tagging},
+});
 
 export const TaggingMode: Story = {
-    args: catalogViewerPageSelector(taggingModeState),
-};
-
-const activeTagState: CatalogViewerState = {
-    ...taggingModeState,
-    tagging: {...taggingModeState.tagging, activeTag: 'people:luke', recentTags: ['people:luke', 'place:sea']},
+    args: catalogViewerPageSelector(withTagging({taggingMode: {search: ''}})),
 };
 
 export const TaggingModeWithActiveTag: Story = {
-    args: catalogViewerPageSelector(activeTagState),
+    args: catalogViewerPageSelector(withTagging({taggingMode: {search: '', activeTag: 'people:luke'}})),
+};
+
+export const TaggingModeInvalidSearch: Story = {
+    args: catalogViewerPageSelector(withTagging({
+        taggingMode: {search: 'luke', error: 'A tag must be in the form namespace:value (e.g. people:luke)'},
+    })),
+};
+
+export const PhotoTags: Story = {
+    args: catalogViewerPageSelector(withTagging({mediaTagInfo: {mediaId: multiDayMedias[0].medias[0].id, search: ''}})),
+};
+
+export const UntaggedPhotoTags: Story = {
+    args: catalogViewerPageSelector(withTagging({mediaTagInfo: {mediaId: multiDayMedias[0].medias[1].id, search: ''}})),
+};
+
+export const TaggingFailure: Story = {
+    args: catalogViewerPageSelector(withTagging({failure: '"people:luke" could not be added to the photo.'})),
 };
 
 export const VisitorWithTags: Story = {
     args: {
-        ...catalogViewerPageSelector(taggedState),
+        ...baseSelection,
         displayedAlbumIsOwned: false,
-        taggingMode: 'disabled',
+        tagging: {taggingMode: 'disabled'},
     },
     decorators: [overlayVisible],
 };

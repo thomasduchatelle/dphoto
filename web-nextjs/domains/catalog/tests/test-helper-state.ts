@@ -230,9 +230,7 @@ export const loadedStateWithTwoAlbums: CatalogViewerState = {
     albumsLoaded: true,
     mediasLoaded: true,
     tagging: {
-        enabled: false,
         recentTags: [],
-        ownerTags: [],
     },
 };
 
@@ -249,8 +247,7 @@ export const selectionForLoadedStateWithTwoAlbums: CatalogViewerPageSelection = 
     firstMediaHref: "/albums/myself/jan-25/photos/media-1?play",
     mediasLoaded: true,
     albumNotFound: false,
-    taggingMode: "available",
-    suggestedTags: [],
+    tagging: {taggingMode: "available"},
 };
 
 // use it as a default opened delete dialog - it match what would be expected from the `loadedStateWithTwoAlbums`

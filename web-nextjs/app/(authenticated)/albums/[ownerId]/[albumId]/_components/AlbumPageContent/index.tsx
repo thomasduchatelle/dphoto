@@ -2,8 +2,8 @@
 
 import {useEffect, useMemo, useReducer} from 'react';
 import {notFound, useParams, useRouter} from 'next/navigation';
-import {Box} from '@mui/material';
-import {catalogReducer, catalogThunks, CatalogViewerState, Media} from '@/domains/catalog';
+import {Alert, Box, Snackbar} from '@mui/material';
+import {catalogReducer, catalogThunks, CatalogViewerState, Media, TaggingHandlers} from '@/domains/catalog';
 import {CatalogViewerPageSelection, catalogViewerPageSelector} from '@/domains/catalog/navigation/selector-catalog-viewer-page';
 import {albumUrl} from '@/domains/catalog/navigation/album-url';
 import {createDialogSelector} from '@/domains/catalog/album-create';
@@ -11,7 +11,6 @@ import {deleteDialogSelector} from '@/domains/catalog/album-delete/selector-dele
 import {editDatesDialogSelector} from '@/domains/catalog/album-edit-dates/selector-editDatesDialogSelector';
 import {editNameDialogSelector} from '@/domains/catalog/album-edit-name/selector-editNameDialogSelector';
 import {sharingDialogSelector} from '@/domains/catalog/sharing/selector-sharingDialogSelector';
-import {selectTagPickerDialog} from '@/domains/catalog/tagging-mode';
 import {newClientAdapterFactory} from '@/domains/catalog/adapters/client-adapter-factory';
 import {useSessionAwareThunks} from '@/libs/security/client';
 import {ErrorMessage} from '@/components/ErrorMessage';
@@ -28,7 +27,6 @@ import {EditDatesModal} from '../EditDatesModal';
 import {EditNameDialog} from '../EditNameDialog';
 import {ShareAlbumModal} from '@/components/ShareAlbumModal';
 import {TaggingBanner} from '../TaggingBanner';
-import {TagPickerDialog} from '../TagPickerDialog';
 import {useTaggingShortcuts} from './useTaggingShortcuts';
 
 export interface AlbumPageContentProps {
@@ -44,7 +42,7 @@ export function AlbumPageContent({initialState}: AlbumPageContentProps) {
     const thunks = useSessionAwareThunks(catalogThunks, {dispatch, adapter}, state);
 
     const selection = catalogViewerPageSelector(state);
-    useTaggingShortcuts(selection.taggingMode, thunks.toggleTaggingMode, thunks.exitTaggingMode);
+    useTaggingShortcuts(selection.tagging, thunks.toggleTaggingMode, thunks.exitTaggingMode);
 
     const displayedAlbumId = selection.displayedAlbum?.albumId;
     const routeAlbumId = {owner: decodeURIComponent(params.ownerId), folderName: decodeURIComponent(params.albumId)};
@@ -71,12 +69,7 @@ export function AlbumPageContent({initialState}: AlbumPageContentProps) {
                 onDelete={thunks.openDeleteAlbumDialog}
                 onCreateAlbum={thunks.openCreateDialog}
                 onSetFavorite={thunks.setFavorite}
-                onToggleTaggingMode={thunks.toggleTaggingMode}
-                onExitTaggingMode={thunks.exitTaggingMode}
-                onActivateTag={thunks.activateTag}
-                onOpenTagPicker={thunks.openTagPicker}
-                onToggleActiveTag={thunks.toggleActiveTag}
-                onRemoveTag={thunks.removeTag}
+                taggingHandlers={thunks}
             />
 
             <CreateAlbumModal
@@ -119,12 +112,6 @@ export function AlbumPageContent({initialState}: AlbumPageContentProps) {
                 onFolderNameEnabledChange={thunks.changeFolderNameEnabled}
                 onFolderNameChange={thunks.changeFolderName}
             />
-            <TagPickerDialog
-                {...selectTagPickerDialog(state)}
-                onClose={thunks.closeTagPicker}
-                onInputChange={thunks.changeTagPickerInput}
-                onPick={thunks.pickTag}
-            />
         </>
     );
 }
@@ -137,12 +124,7 @@ export interface AlbumPageContentViewProps extends CatalogViewerPageSelection {
     onDelete: () => void;
     onCreateAlbum: () => void;
     onSetFavorite: (media: Media, favorite: boolean) => void;
-    onToggleTaggingMode: () => void;
-    onExitTaggingMode: () => void;
-    onActivateTag: (tag: string) => void;
-    onOpenTagPicker: () => void;
-    onToggleActiveTag: (media: Media) => void;
-    onRemoveTag: (media: Media, tag: string) => void;
+    taggingHandlers: TaggingHandlers;
 }
 
 export function AlbumPageContentView({
@@ -154,9 +136,7 @@ export function AlbumPageContentView({
                                          nextAlbum,
                                          error,
                                          displayedAlbumIsOwned,
-                                         taggingMode,
-                                         activeTag,
-                                         suggestedTags,
+                                         tagging,
                                          onPlay,
                                          onShare,
                                          onRename,
@@ -164,12 +144,7 @@ export function AlbumPageContentView({
                                          onDelete,
                                          onCreateAlbum,
                                          onSetFavorite,
-                                         onToggleTaggingMode,
-                                         onExitTaggingMode,
-                                         onActivateTag,
-                                         onOpenTagPicker,
-                                         onToggleActiveTag,
-                                         onRemoveTag,
+                                         taggingHandlers,
                                      }: AlbumPageContentViewProps) {
     if (error) {
         return <ErrorMessage error={error} title="Failed to load the album"/>;
@@ -184,8 +159,8 @@ export function AlbumPageContentView({
                     album={displayedAlbum}
                     isOwner={displayedAlbumIsOwned}
                     playHref={firstMediaHref}
-                    taggingMode={taggingMode}
-                    onToggleTaggingMode={onToggleTaggingMode}
+                    taggingMode={tagging.taggingMode}
+                    onToggleTaggingMode={taggingHandlers.toggleTaggingMode}
                     onShare={onShare}
                     onRename={onRename}
                     onEditDates={onEditDates}
@@ -193,14 +168,8 @@ export function AlbumPageContentView({
                     onCreateAlbum={onCreateAlbum}
                 />
 
-                {taggingMode === 'active' && (
-                    <TaggingBanner
-                        activeTag={activeTag}
-                        suggestedTags={suggestedTags}
-                        onActivateTag={onActivateTag}
-                        onOpenTagPicker={onOpenTagPicker}
-                        onExit={onExitTaggingMode}
-                    />
+                {tagging.taggingModeBar && (
+                    <TaggingBanner taggingModeBar={tagging.taggingModeBar} taggingHandlers={taggingHandlers}/>
                 )}
 
                 {medias.length === 0 || !displayedAlbum ? (
@@ -210,7 +179,8 @@ export function AlbumPageContentView({
                         <MediaGrid
                             medias={medias}
                             onSetFavorite={onSetFavorite}
-                            tagging={{taggingMode, activeTag, onToggleActiveTag, onRemoveTag}}
+                            tagging={tagging}
+                            taggingHandlers={taggingHandlers}
                         />
                         {nextAlbum && (
                             <Box
@@ -232,15 +202,23 @@ export function AlbumPageContentView({
             <PreviousAlbumBanner album={previousAlbum}/>
             <AlbumActionsFab
                 isOwner={displayedAlbumIsOwned}
-                taggingMode={taggingMode}
                 onPlay={onPlay}
-                onToggleTaggingMode={onToggleTaggingMode}
                 onShare={onShare}
                 onRename={onRename}
                 onEditDates={onEditDates}
                 onDelete={onDelete}
                 onCreateAlbum={onCreateAlbum}
             />
+            <Snackbar
+                open={Boolean(tagging.failure)}
+                autoHideDuration={6000}
+                anchorOrigin={{vertical: 'bottom', horizontal: 'center'}}
+                onClose={(_, reason) => reason !== 'clickaway' && taggingHandlers.dismissTaggingFailure()}
+            >
+                <Alert severity="error" variant="filled" onClose={taggingHandlers.dismissTaggingFailure}>
+                    {tagging.failure}
+                </Alert>
+            </Snackbar>
         </Box>
     );
 }
