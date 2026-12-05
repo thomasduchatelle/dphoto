@@ -1,6 +1,6 @@
 'use client';
 
-import {Box, Button, IconButton, Tooltip} from '@mui/material';
+import {Box, IconButton, Stack, Tooltip} from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
 import Link from 'next/link';
@@ -41,54 +41,22 @@ export const AlbumGrid = ({albums, onShare, onCreateAlbum, onDeleteAlbum, filter
                     activeFilter={activeFilter}
                     onFilterChange={onFilterChange}
                 />
-                {onCreateAlbum && (
-                    <>
-                        <Button
-                            variant="outlined"
-                            color="secondary"
-                            startIcon={<AddIcon/>}
-                            onClick={onCreateAlbum}
-                            aria-label="Create album"
-                            sx={{display: {xs: 'none', lg: 'inline-flex'}}}
-                        >
-                            Create
-                        </Button>
+                <Stack direction="row" gap={1} alignItems="center" sx={{ml: 'auto', flexShrink: 0}}>
+                    {onCreateAlbum && (
                         <Tooltip title="Create album">
-                            <IconButton
-                                color="secondary"
-                                onClick={onCreateAlbum}
-                                aria-label="Create album"
-                                sx={{display: {xs: 'inline-flex', lg: 'none'}}}
-                            >
+                            <IconButton color="secondary" onClick={onCreateAlbum} aria-label="Create album">
                                 <AddIcon/>
                             </IconButton>
                         </Tooltip>
-                    </>
-                )}
-                {onDeleteAlbum && (
-                    <>
-                        <Button
-                            variant="outlined"
-                            color="secondary"
-                            startIcon={<DeleteIcon/>}
-                            onClick={onDeleteAlbum}
-                            aria-label="Delete album"
-                            sx={{display: {xs: 'none', lg: 'inline-flex'}}}
-                        >
-                            Delete
-                        </Button>
+                    )}
+                    {onDeleteAlbum && (
                         <Tooltip title="Delete album">
-                            <IconButton
-                                color="secondary"
-                                onClick={onDeleteAlbum}
-                                aria-label="Delete album"
-                                sx={{display: {xs: 'inline-flex', lg: 'none'}}}
-                            >
+                            <IconButton color="secondary" onClick={onDeleteAlbum} aria-label="Delete album">
                                 <DeleteIcon/>
                             </IconButton>
                         </Tooltip>
-                    </>
-                )}
+                    )}
+                </Stack>
             </Box>
             <Box
                 component="section"
