@@ -5,7 +5,7 @@
 // Question: what should the tag editor opened from the tag icon look like, on mobile first?
 
 import {ComponentType, useState} from 'react';
-import {Box, IconButton, Typography} from '@mui/material';
+import {Box, Button, IconButton, Typography} from '@mui/material';
 import LocalOfferIcon from '@mui/icons-material/LocalOffer';
 import LocalOfferOutlinedIcon from '@mui/icons-material/LocalOfferOutlined';
 import StarIcon from '@mui/icons-material/Star';
@@ -13,6 +13,7 @@ import StarBorderIcon from '@mui/icons-material/StarBorder';
 import {AppLayoutView} from '@/components/AppLayout';
 import {Media, MediaType, parseTag} from '@/domains/catalog/language';
 import {sampleAlbums} from '@/domains/catalog/tests/test-helper-state';
+import {TaggingBarPrototype} from './TaggingBarPrototype';
 import {TagPickerDialog} from '../../../app/(authenticated)/albums/[ownerId]/[albumId]/_components/TagPickerDialog';
 
 export interface TagEditorProps {
@@ -68,7 +69,9 @@ const initialMedias: Media[] = THUMBNAILS.map(([name, tags, favorited], index) =
     favoritedBy: [],
 }));
 
-export function PrototypeAlbumPage({variant}: { variant: PrototypeVariant }) {
+export function PrototypeAlbumPage({variant, taggingMode = false}: { variant: PrototypeVariant, taggingMode?: boolean }) {
+    const [activeTag, setActiveTag] = useState<string>();
+    const [taggingModeOn, setTaggingModeOn] = useState(taggingMode);
     const [medias, setMedias] = useState(initialMedias);
     const [recentTags, setRecentTags] = useState<string[]>(['place:sea', 'people:luke']);
     const [openMediaId, setOpenMediaId] = useState<string>();
@@ -122,9 +125,27 @@ export function PrototypeAlbumPage({variant}: { variant: PrototypeVariant }) {
         >
             <Box sx={{mx: {xs: -2, sm: -3, md: -4}, mt: {xs: -2, sm: -3, md: -4}}}>
                 <Box sx={{py: {xs: 1.5, sm: 2.5}, px: 2}}>
+                    {taggingMode && !taggingModeOn && (
+                        <Button sx={{float: 'right'}} onClick={() => setTaggingModeOn(true)}>Tag photos</Button>
+                    )}
                     <Typography variant="h1">Astro Bot</Typography>
                     <Typography variant="body1" sx={{fontSize: '0.85rem'}}>Fri, 25 Apr 2025 · 12 photos</Typography>
                 </Box>
+                {taggingModeOn && (
+                    <TaggingBarPrototype
+                        activeTag={activeTag}
+                        suggestedTags={suggestedTags}
+                        ownerTags={ownerTags}
+                        onActivateTag={(tag) => {
+                            setActiveTag(tag);
+                            setRecentTags(current => [tag, ...current.filter(t => t !== tag)]);
+                        }}
+                        onExit={() => {
+                            setTaggingModeOn(false);
+                            setActiveTag(undefined);
+                        }}
+                    />
+                )}
                 <Box sx={{
                     display: 'grid',
                     gridTemplateColumns: {xs: 'repeat(2, 1fr)', sm: 'repeat(3, 1fr)', md: 'repeat(4, 1fr)', lg: 'repeat(5, 1fr)'},
@@ -135,6 +156,8 @@ export function PrototypeAlbumPage({variant}: { variant: PrototypeVariant }) {
                             key={media.id}
                             media={media}
                             open={media.id === openMediaId}
+                            activeTag={taggingModeOn ? activeTag : undefined}
+                            onPaint={() => activeTag && onToggleTag(media, activeTag)}
                             inlineEditor={variant.inline && media.id === openMediaId ? editor : undefined}
                             onOpen={(anchor) => {
                                 setOpenMediaId(media.id);
@@ -144,7 +167,7 @@ export function PrototypeAlbumPage({variant}: { variant: PrototypeVariant }) {
                     ))}
                 </Box>
                 <Typography variant="caption" component="div" sx={{p: 2, pb: 12, opacity: 0.5}}>
-                    PROTOTYPE state · recent tags: {recentTags.join(', ') || '-'}
+                    PROTOTYPE state · active tag: {activeTag ?? '-'} · recent tags: {recentTags.join(', ') || '-'}
                 </Typography>
             </Box>
             {!variant.inline && editor}
@@ -171,15 +194,21 @@ export function PrototypeAlbumPage({variant}: { variant: PrototypeVariant }) {
     );
 }
 
-function FakeThumbnail({media, open, inlineEditor, onOpen}: {
+function FakeThumbnail({media, open, activeTag, inlineEditor, onOpen, onPaint}: {
     media: Media,
     open: boolean,
+    activeTag?: string,
+    onPaint: () => void,
     inlineEditor?: React.ReactNode,
     onOpen: (anchor: HTMLElement) => void
 }) {
     return (
-        <Box sx={{
+        <Box onClick={activeTag ? onPaint : undefined} sx={{
             aspectRatio: '1',
+            cursor: activeTag ? 'pointer' : undefined,
+            outline: activeTag && media.tags.includes(activeTag) ? '3px solid' : 'none',
+            outlineColor: 'primary.main',
+            outlineOffset: '-3px',
             position: 'relative',
             overflow: 'hidden',
             bgcolor: 'rgba(255,255,255,0.05)',
@@ -193,7 +222,10 @@ function FakeThumbnail({media, open, inlineEditor, onOpen}: {
                     className="Proto-tag"
                     aria-label="Tag this photo"
                     size="small"
-                    onClick={(e) => onOpen(e.currentTarget)}
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        onOpen(e.currentTarget);
+                    }}
                     sx={{color: 'rgba(255,255,255,0.85)', filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.6))', p: 0.5}}
                 >
                     {media.tags.length > 0 ? <LocalOfferIcon sx={{fontSize: '1.2rem'}}/> : <LocalOfferOutlinedIcon sx={{fontSize: '1.2rem'}}/>}
