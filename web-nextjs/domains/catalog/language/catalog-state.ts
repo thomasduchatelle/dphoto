@@ -207,6 +207,7 @@ export interface TagPickerDialog {
     type: "TagPickerDialog"
     input: string
     error?: string
+    target?: { owner: Owner, mediaId: MediaId } // target is the photo on which the picked tag is toggled, instead of becoming the active tag
 }
 
 export type CatalogDialog = CreateDialog | EditDatesDialog | DeleteDialog | ShareDialog | EditNameDialog | TagPickerDialog;

@@ -77,6 +77,8 @@ export function AlbumPageContent({initialState}: AlbumPageContentProps) {
                 onOpenTagPicker={thunks.openTagPicker}
                 onToggleActiveTag={thunks.toggleActiveTag}
                 onRemoveTag={thunks.removeTag}
+                onToggleTag={thunks.toggleMediaTag}
+                onOpenTagPickerForMedia={thunks.openTagPickerForMedia}
             />
 
             <CreateAlbumModal
@@ -143,6 +145,8 @@ export interface AlbumPageContentViewProps extends CatalogViewerPageSelection {
     onOpenTagPicker: () => void;
     onToggleActiveTag: (media: Media) => void;
     onRemoveTag: (media: Media, tag: string) => void;
+    onToggleTag: (media: Media, tag: string) => void;
+    onOpenTagPickerForMedia: (media: Media) => void;
 }
 
 export function AlbumPageContentView({
@@ -170,6 +174,8 @@ export function AlbumPageContentView({
                                          onOpenTagPicker,
                                          onToggleActiveTag,
                                          onRemoveTag,
+                                         onToggleTag,
+                                         onOpenTagPickerForMedia,
                                      }: AlbumPageContentViewProps) {
     if (error) {
         return <ErrorMessage error={error} title="Failed to load the album"/>;
@@ -210,7 +216,15 @@ export function AlbumPageContentView({
                         <MediaGrid
                             medias={medias}
                             onSetFavorite={onSetFavorite}
-                            tagging={{taggingMode, activeTag, onToggleActiveTag, onRemoveTag}}
+                            tagging={{
+                                taggingMode,
+                                activeTag,
+                                suggestedTags,
+                                onToggleActiveTag,
+                                onRemoveTag,
+                                onToggleTag,
+                                onOpenTagPicker: onOpenTagPickerForMedia,
+                            }}
                         />
                         {nextAlbum && (
                             <Box

@@ -6,7 +6,7 @@ import {CatalogViewerPageSelection, catalogViewerPageSelector} from "../navigati
 import {RemoveTagPort} from "../media-tag";
 import {loadedStateWithTwoAlbums, someMediasByDays, twoAlbums} from "../tests/test-helper-state";
 import {ListTagsPort} from "../common/port-listTags";
-import {AddTagPort} from "./thunk-toggleActiveTag";
+import {AddTagPort} from "./thunk-toggleMediaTag";
 import {selectTagPickerDialog} from "./selector-tagPickerDialog";
 import {taggingModeThunks} from "./index";
 
@@ -351,5 +351,114 @@ describe("tagging mode: tag picker", () => {
             .then(p => p.run(taggingModeThunks.changeTagPickerInput, "people:new"));
 
         expect(selectTagPickerDialog(page.state).completion).toBeUndefined();
+    });
+});
+
+describe("tagging mode: toggling a tag on a photo (mobile)", () => {
+    const mediaId = someMediasByDays[0].medias[0].id;
+
+    function pageWithFirstMediaTagged(adapter: FakeCatalogAdapter, tags: string[]): Promise<AlbumPage> {
+        const [firstDay, ...otherDays] = someMediasByDays;
+        const [firstMedia, ...otherMedias] = firstDay.medias;
+        return new AlbumPage(adapter, {
+            ...loadedStateWithTwoAlbums,
+            medias: [{...firstDay, medias: [{...firstMedia, tags}, ...otherMedias]}, ...otherDays],
+        })
+            .run(taggingModeThunks.toggleTaggingMode);
+    }
+
+    it("should add the tag on the photo, save it, and suggest it first without making it the active tag", async () => {
+        const adapter = new FakeCatalogAdapter(ownerTags);
+        const page = await newAlbumPage(adapter).run(taggingModeThunks.toggleTaggingMode);
+
+        await page.run(taggingModeThunks.toggleMediaTag, page.firstMedia(), "place:sea");
+
+        expect(page.firstMedia().tags).toEqual(["place:sea"]);
+        expect(adapter.tagged).toEqual([{owner: myself, mediaId, tag: "place:sea"}]);
+        expect(selectTagging(page.state)).toEqual({
+            taggingMode: "active",
+            suggestedTags: ["place:sea", ...ownerTags.slice(0, 6)],
+        });
+    });
+
+    it("should remove the tag from the photo which has it, save it, and suggest it first", async () => {
+        const adapter = new FakeCatalogAdapter(ownerTags);
+        adapter.tagged = [{owner: myself, mediaId, tag: "place:sea"}, {owner: myself, mediaId, tag: "people:luke"}];
+        const page = await pageWithFirstMediaTagged(adapter, ["place:sea", "people:luke"]);
+
+        await page.run(taggingModeThunks.toggleMediaTag, page.firstMedia(), "people:luke");
+
+        expect(page.firstMedia().tags).toEqual(["place:sea"]);
+        expect(adapter.tagged).toEqual([{owner: myself, mediaId, tag: "place:sea"}]);
+        expect(selectTagging(page.state).suggestedTags[0]).toEqual("people:luke");
+    });
+
+    it("should revert the tag added on the photo when it cannot be saved", async () => {
+        const page = await newAlbumPage(new FakeCatalogAdapter([], new Error("TEST boom"))).run(taggingModeThunks.toggleTaggingMode);
+
+        await page.run(taggingModeThunks.toggleMediaTag, page.firstMedia(), "place:sea");
+
+        expect(page.firstMedia().tags).toEqual([]);
+    });
+
+    it("should put the tag back on the photo when its removal cannot be saved", async () => {
+        const page = await pageWithFirstMediaTagged(new FakeCatalogAdapter([], new Error("TEST boom")), ["place:sea"]);
+
+        await page.run(taggingModeThunks.toggleMediaTag, page.firstMedia(), "place:sea");
+
+        expect(page.firstMedia().tags).toEqual(["place:sea"]);
+    });
+
+    it("should add the tag picked with `+ More…` on the photo, close the picker, and keep the active tag", async () => {
+        const adapter = new FakeCatalogAdapter(ownerTags);
+        const page = await newAlbumPage(adapter)
+            .run(taggingModeThunks.toggleTaggingMode)
+            .then(p => p.run(taggingModeThunks.activateTag, "place:home"));
+
+        await page.run(taggingModeThunks.openTagPickerForMedia, page.firstMedia())
+            .then(p => p.run(taggingModeThunks.changeTagPickerInput, " People: Han"))
+            .then(p => p.run(taggingModeThunks.pickTag, " People: Han"));
+
+        expect(page.firstMedia().tags).toEqual(["people:han"]);
+        expect(adapter.tagged).toEqual([{owner: myself, mediaId, tag: "people:han"}]);
+        expect(selectTagPickerDialog(page.state).open).toEqual(false);
+        expect(selectTagging(page.state)).toEqual({
+            taggingMode: "active",
+            activeTag: "place:home",
+            suggestedTags: ["people:han", "place:home", ...ownerTags.slice(0, 5)],
+        });
+    });
+
+    it("should remove the tag picked with `+ More…` when the photo already has it", async () => {
+        const page = await pageWithFirstMediaTagged(new FakeCatalogAdapter(ownerTags), ["people:luke"]);
+
+        await page.run(taggingModeThunks.openTagPickerForMedia, page.firstMedia())
+            .then(p => p.run(taggingModeThunks.pickTag, "people:luke"));
+
+        expect(page.firstMedia().tags).toEqual([]);
+    });
+
+    it("should still apply the tag on the photo once a refused input is corrected", async () => {
+        const page = await newAlbumPage().run(taggingModeThunks.toggleTaggingMode);
+
+        await page.run(taggingModeThunks.openTagPickerForMedia, page.firstMedia())
+            .then(p => p.run(taggingModeThunks.pickTag, "han"))
+            .then(p => p.run(taggingModeThunks.changeTagPickerInput, "people:han"))
+            .then(p => p.run(taggingModeThunks.pickTag, "people:han"));
+
+        expect(page.firstMedia().tags).toEqual(["people:han"]);
+        expect(selectTagging(page.state).activeTag).toBeUndefined();
+    });
+
+    it("should make the picked tag the active one when the picker is opened from the banner after being opened for a photo", async () => {
+        const page = await newAlbumPage().run(taggingModeThunks.toggleTaggingMode);
+
+        await page.run(taggingModeThunks.openTagPickerForMedia, page.firstMedia())
+            .then(p => p.run(taggingModeThunks.closeTagPicker))
+            .then(p => p.run(taggingModeThunks.openTagPicker))
+            .then(p => p.run(taggingModeThunks.pickTag, "people:han"));
+
+        expect(page.firstMedia().tags).toEqual([]);
+        expect(selectTagging(page.state).activeTag).toEqual("people:han");
     });
 });

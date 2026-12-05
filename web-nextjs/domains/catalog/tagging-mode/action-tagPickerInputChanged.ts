@@ -9,7 +9,7 @@ export const tagPickerInputChanged = createAction<CatalogViewerState, string>(
         }
         return {
             ...current,
-            dialog: {type: "TagPickerDialog", input},
+            dialog: {...current.dialog, input, error: undefined},
         };
     }
 );

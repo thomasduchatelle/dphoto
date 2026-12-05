@@ -7,8 +7,11 @@ import {MediaThumbnail} from './MediaThumbnail';
 export interface MediaGridTagging {
     taggingMode: TaggingMode;
     activeTag?: string;
+    suggestedTags: string[];
     onToggleActiveTag: (media: Media) => void;
     onRemoveTag: (media: Media, tag: string) => void;
+    onToggleTag: (media: Media, tag: string) => void;
+    onOpenTagPicker: (media: Media) => void;
 }
 
 export interface MediaGridProps {

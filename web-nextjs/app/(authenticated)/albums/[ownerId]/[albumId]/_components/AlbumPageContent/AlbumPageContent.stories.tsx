@@ -1,5 +1,5 @@
 import type {Meta, StoryObj} from '@storybook/nextjs-vite';
-import {fn} from 'storybook/test';
+import {fn, userEvent, within} from 'storybook/test';
 import {Box} from '@mui/material';
 import {AlbumPageContentView} from './index';
 import {AppLayoutView} from '@/components/AppLayout';
@@ -234,6 +234,8 @@ const actionArgs = {
     onOpenTagPicker: fn(),
     onToggleActiveTag: fn(),
     onRemoveTag: fn(),
+    onToggleTag: fn(),
+    onOpenTagPickerForMedia: fn(),
 };
 
 const meta = {
@@ -442,6 +444,28 @@ const activeTagState: CatalogViewerState = {
 
 export const TaggingModeWithActiveTag: Story = {
     args: catalogViewerPageSelector(activeTagState),
+};
+
+const recentlyUsedTagsState: CatalogViewerState = {
+    ...taggingModeState,
+    tagging: {...taggingModeState.tagging, recentTags: ['place:sea', 'people:luke']},
+};
+
+const openTagPopoverOnSmallScreens = (photoIndex: number) => async ({canvasElement}: { canvasElement: HTMLElement }) => {
+    const tagButton = within(canvasElement).queryAllByRole('button', {name: 'Tag this photo'})[photoIndex];
+    if (tagButton) {
+        await userEvent.click(tagButton);
+    }
+};
+
+export const TaggingModePhotoPopover: Story = {
+    args: catalogViewerPageSelector(recentlyUsedTagsState),
+    play: openTagPopoverOnSmallScreens(0),
+};
+
+export const TaggingModeUntaggedPhotoPopover: Story = {
+    args: catalogViewerPageSelector(recentlyUsedTagsState),
+    play: openTagPopoverOnSmallScreens(1),
 };
 
 export const VisitorWithTags: Story = {
