@@ -19,7 +19,7 @@ export const mediasLoaded = createAction<CatalogViewerState, MediasLoadedPayload
             ...current,
             loadingMediasFor: undefined,
             mediasLoadedFromAlbumId: albumId,
-            medias: groupByDay(medias),
+            medias: groupByDay(medias, false),
             error: undefined,
             mediasLoaded: true,
             albumNotFound: false,

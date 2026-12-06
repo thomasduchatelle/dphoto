@@ -1,6 +1,6 @@
 import {Media, MediaWithinADay} from "../language";
 
-export function groupByDay(medias: Media[]): MediaWithinADay[] {
+export function groupByDay(medias: Media[], reversed: boolean = false): MediaWithinADay[] {
     let result: MediaWithinADay[] = []
 
     medias.forEach(m => {
@@ -17,6 +17,8 @@ export function groupByDay(medias: Media[]): MediaWithinADay[] {
         }
     })
 
-    result.reverse()
+    if (reversed) {
+        result.reverse();
+    }
     return result
 }
