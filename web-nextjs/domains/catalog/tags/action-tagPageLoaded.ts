@@ -15,7 +15,7 @@ export const tagPageLoaded = createAction<TagPageState, TagPageLoadedPayload>(
         ...current,
         selectedTag,
         ownerTags,
-        medias: groupByDay(medias),
+        medias: groupByDay(medias, true),
         error: undefined,
     })
 );
