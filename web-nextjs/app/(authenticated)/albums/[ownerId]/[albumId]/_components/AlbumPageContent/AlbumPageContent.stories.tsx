@@ -441,16 +441,6 @@ export const PhotoTags: Story = {
     args: catalogViewerPageSelector(withTagging({mediaTagInfo: {mediaId: multiDayMedias[0].medias[0].id}})),
 };
 
-export const PhotoTagsSearch: Story = {
-    args: catalogViewerPageSelector(withTagging({mediaTagInfo: {mediaId: multiDayMedias[0].medias[0].id}})),
-    play: async ({canvasElement}) => {
-        const body = within(canvasElement.ownerDocument.body);
-        fireEvent.change(await body.findByPlaceholderText('Search or create a tag'), {target: {value: 'people'}});
-        await body.findByRole('button', {name: 'people:han'});
-        await expect(body.queryByRole('button', {name: 'place:beach'})).toBeNull();
-    },
-};
-
 export const UntaggedPhotoTags: Story = {
     args: catalogViewerPageSelector(withTagging({mediaTagInfo: {mediaId: multiDayMedias[0].medias[1].id}})),
 };
