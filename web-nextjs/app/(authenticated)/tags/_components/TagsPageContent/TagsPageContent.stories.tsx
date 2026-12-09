@@ -108,7 +108,3 @@ export const TagWithoutMedia: Story = {
 export const VisitorOnlyHasFavorites: Story = {
     args: tagPageSelector(tagPageReducer(initialTagPageState(), tagPageLoaded({selectedTag: 'favorite', ownerTags: [], medias: favoriteMedias}))),
 };
-
-export const MediaOpened: Story = {
-    args: {viewer: selectFullScreenMediaViewer(tagPageSelector(loadedState).medias, {mediaId: 'co-1', slideshow: false})},
-};

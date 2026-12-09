@@ -60,8 +60,6 @@ export function AlbumPageContent({initialState}: AlbumPageContentProps) {
         notFound();
     }
 
-    const firstMediaId = selection.firstMediaId;
-
     return (
         <>
             <AlbumPageContentView
@@ -70,7 +68,7 @@ export function AlbumPageContent({initialState}: AlbumPageContentProps) {
                 onOpenMedia={(media) => openMedia(media.id)}
                 onCloseMedia={closeMedia}
                 onShowMedia={showMedia}
-                onPlay={firstMediaId ? () => openMedia(firstMediaId, true) : undefined}
+                onPlay={(mediaId) => openMedia(mediaId, true)}
                 onShare={() => displayedAlbumId && thunks.openSharingModal(displayedAlbumId)}
                 onRename={thunks.openEditNameDialog}
                 onEditDates={thunks.openEditDatesDialog}
@@ -129,7 +127,7 @@ export interface AlbumPageContentViewProps extends CatalogViewerPageSelection {
     onOpenMedia: (media: Media) => void;
     onCloseMedia: () => void;
     onShowMedia: (mediaId: MediaId) => void;
-    onPlay: (() => void) | undefined;
+    onPlay: (mediaId: MediaId) => void;
     onShare: () => void;
     onRename: () => void;
     onEditDates: () => void;
@@ -143,6 +141,7 @@ export function AlbumPageContentView({
                                          railAlbums,
                                          displayedAlbum,
                                          medias,
+                                         firstMediaId,
                                          previousAlbum,
                                          nextAlbum,
                                          error,
@@ -166,6 +165,7 @@ export function AlbumPageContentView({
     }
 
     const pageTagging = viewer ? {...tagging, taggingMedia: undefined, failure: undefined} : tagging;
+    const play = firstMediaId ? () => onPlay(firstMediaId) : undefined;
 
     return (
         <Box sx={{display: 'flex', alignItems: 'flex-start', mx: {xs: -2, sm: -3, md: -4}, mt: {xs: -2, sm: -3, md: -4}}}>
@@ -175,7 +175,7 @@ export function AlbumPageContentView({
                 <AlbumHeader
                     album={displayedAlbum}
                     isOwner={displayedAlbumIsOwned}
-                    onPlay={onPlay}
+                    onPlay={play}
                     taggingMode={tagging.taggingMode}
                     onToggleTaggingMode={taggingHandlers.toggleTaggingMode}
                     onShare={onShare}
@@ -220,7 +220,7 @@ export function AlbumPageContentView({
             <PreviousAlbumBanner album={previousAlbum}/>
             <AlbumActionsFab
                 isOwner={displayedAlbumIsOwned}
-                onPlay={onPlay}
+                onPlay={play}
                 onShare={onShare}
                 onRename={onRename}
                 onEditDates={onEditDates}

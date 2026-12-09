@@ -462,14 +462,3 @@ export const VisitorWithTags: Story = {
     },
     decorators: [overlayVisible],
 };
-
-export const MediaOpened: Story = {
-    args: {viewer: selectFullScreenMediaViewer(multiDayMedias, {mediaId: multiDayMedias[0].medias[1].id, slideshow: false})},
-};
-
-export const PhotoTagsInTheViewer: Story = {
-    args: {
-        ...catalogViewerPageSelector(withTagging({mediaTagInfo: {mediaId: multiDayMedias[0].medias[0].id}})),
-        viewer: selectFullScreenMediaViewer(multiDayMedias, {mediaId: multiDayMedias[0].medias[0].id, slideshow: false}),
-    },
-};
