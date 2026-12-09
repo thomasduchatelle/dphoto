@@ -2,6 +2,7 @@ import type {Meta, StoryObj} from '@storybook/nextjs-vite';
 import {fn, userEvent, within} from 'storybook/test';
 import {FullScreenMediaViewer} from './index';
 import {AlbumId, Media, MediaType, UserDetails} from '@/domains/catalog/language';
+import type {TaggingHandlers} from '@/domains/catalog/thunks';
 
 const albumId: AlbumId = {owner: 'sandfall', folderName: 'clair-obscur'};
 const blackWidow: UserDetails = {name: 'Black Widow', email: 'blackwidow@avenger.com', picture: '/static/black-widow-profile.jpg'};
@@ -49,6 +50,22 @@ const sampleMedias: Media[] = [
     },
 ];
 
+const taggingHandlers: TaggingHandlers = {
+    toggleTaggingMode: fn(),
+    exitTaggingMode: fn(),
+    changeTaggingModeSearch: fn(),
+    activateTag: fn(),
+    submitTaggingModeSearch: fn(),
+    toggleActiveTag: fn(),
+    openMediaTags: fn(),
+    closeMediaTags: fn(),
+    changeMediaTagSearch: fn(),
+    toggleMediaTag: fn(),
+    submitMediaTagSearch: fn(),
+    removeTag: fn(),
+    dismissTaggingFailure: fn(),
+};
+
 const meta = {
     title: 'Catalog/FullScreenMediaViewer',
     component: FullScreenMediaViewer,
@@ -61,13 +78,54 @@ const meta = {
         onClose: fn(),
         onNavigate: fn(),
         onSetFavorite: fn(),
+        tagging: {taggingMode: 'available'},
+        taggingHandlers,
     },
 } satisfies Meta<typeof FullScreenMediaViewer>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+const taggedMedia: Media = {...sampleMedias[0], tags: ['people:luke', 'place:sea']};
+
 export const Default: Story = {};
+
+export const NotOwner: Story = {
+    args: {
+        tagging: {taggingMode: 'disabled'},
+    },
+};
+
+export const Tagged: Story = {
+    args: {
+        medias: [taggedMedia, ...sampleMedias.slice(1)],
+    },
+};
+
+export const TaggingTheMedia: Story = {
+    args: {
+        medias: [taggedMedia, ...sampleMedias.slice(1)],
+        tagging: {
+            taggingMode: 'available',
+            taggingMedia: {
+                media: taggedMedia,
+                search: '',
+                recommendations: [
+                    {tag: 'people:luke', enabled: true},
+                    {tag: 'place:sea', enabled: true},
+                    {tag: 'people:leia', enabled: false},
+                    {tag: 'event:birthday', enabled: false},
+                ],
+            },
+        },
+    },
+};
+
+export const TaggingFailure: Story = {
+    args: {
+        tagging: {taggingMode: 'available', failure: '"people:luke" could not be added to the photo.'},
+    },
+};
 
 export const FavoritedByMeAndOthers: Story = {
     args: {

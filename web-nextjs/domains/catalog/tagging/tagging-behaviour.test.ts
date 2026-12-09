@@ -1,7 +1,7 @@
 import {ThunkDeclaration} from "@/libs/dthunks";
 import {CatalogDispatch} from "../common/catalog-dispatch";
 import {catalogReducer} from "../actions";
-import {CatalogViewerState, Media, MediaId, Owner, RecommendedTag, TaggingSelection} from "../language";
+import {CatalogViewerState, MAX_RECENT_TAGS, Media, MediaId, Owner, RecommendedTag, TaggingSelection} from "../language";
 import {catalogViewerPageSelector} from "../navigation";
 import {loadedStateWithTwoAlbums, someMediasByDays, twoAlbums} from "../tests/test-helper-state";
 import {ListTagsPort} from "../common/port-listTags";
@@ -578,6 +578,20 @@ describe("tags of a media: toggling a tag", () => {
             .then(p => p.run(taggingThunks.changeMediaTagSearch, "luke:"));
 
         expect(page.tagging().taggingMedia?.error).toBeUndefined();
+    });
+
+    it("should find a new tag in the tags of the owner once it is no longer recently used", async () => {
+        const page = await new AlbumPage()
+            .run(taggingThunks.openMediaTags, someMediasByDays[0].medias[0])
+            .then(p => p.run(taggingThunks.changeMediaTagSearch, "trip:2026"))
+            .then(p => p.run(taggingThunks.submitMediaTagSearch))
+            .then(p => p.run(taggingThunks.toggleMediaTag, "trip:2026"));
+        for (const tag of ownerTags.slice(0, MAX_RECENT_TAGS)) {
+            await page.run(taggingThunks.toggleMediaTag, tag);
+        }
+        await page.run(taggingThunks.changeMediaTagSearch, "trip");
+
+        expect(page.tagging().taggingMedia?.recommendations).toEqual(disabled("trip:2026"));
     });
 });
 

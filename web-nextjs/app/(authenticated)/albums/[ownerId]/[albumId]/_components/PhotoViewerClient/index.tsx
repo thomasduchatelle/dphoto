@@ -24,7 +24,7 @@ export function PhotoViewerClient({initialState, mediaId, closeBehavior}: PhotoV
     const adapter = useMemo(() => newClientAdapterFactory(), []);
     const thunks = useSessionAwareThunks(catalogThunks, {dispatch, adapter}, state);
 
-    const {albumId, medias, displayedIndex, mediaNotFound} = selectFullScreenMediaViewer(state, mediaId);
+    const {albumId, medias, displayedIndex, mediaNotFound, tagging} = selectFullScreenMediaViewer(state, mediaId);
 
     if (mediaNotFound || !albumId) {
         notFound();
@@ -50,6 +50,8 @@ export function PhotoViewerClient({initialState, mediaId, closeBehavior}: PhotoV
             onClose={handleClose}
             onNavigate={handleNavigate}
             onSetFavorite={thunks.setFavorite}
+            tagging={tagging}
+            taggingHandlers={thunks}
         />
     );
 }
