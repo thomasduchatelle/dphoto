@@ -18,12 +18,13 @@ import {MediaTagEditor} from '@/components/MediaTagEditor';
 
 export interface MediaThumbnailProps {
     media: Media;
+    onOpen: (media: Media) => void;
     onSetFavorite: (media: Media, favorite: boolean) => void;
     tagging?: TaggingSelection;
     taggingHandlers?: TaggingHandlers;
 }
 
-export function MediaThumbnail({media, onSetFavorite, tagging, taggingHandlers}: MediaThumbnailProps) {
+export function MediaThumbnail({media, onOpen, onSetFavorite, tagging, taggingHandlers}: MediaThumbnailProps) {
     const downloadUrl = media.contentPath;
     const downloadName = media.contentPath.split('/').pop() || media.id;
     const hasFavorites = media.favorited || media.favoritedBy.length > 0;
@@ -53,10 +54,15 @@ export function MediaThumbnail({media, onSetFavorite, tagging, taggingHandlers}:
                 component={Link}
                 href={photoUrl(media.albumId, media.id)}
                 prefetch={false}
-                onClick={activeTag ? (e: React.MouseEvent) => {
-                    e.preventDefault();
-                    taggingHandlers?.toggleActiveTag(media);
-                } : undefined}
+                onClick={(e: React.MouseEvent) => {
+                    if (activeTag) {
+                        e.preventDefault();
+                        taggingHandlers?.toggleActiveTag(media);
+                    } else if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                        e.preventDefault();
+                        onOpen(media);
+                    }
+                }}
                 sx={{
                     aspectRatio: '1',
                     position: 'relative',

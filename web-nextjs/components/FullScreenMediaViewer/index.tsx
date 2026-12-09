@@ -1,6 +1,6 @@
 'use client';
 
-import {useMemo, useState} from 'react';
+import {useEffect, useMemo, useRef, useState} from 'react';
 import Lightbox, {Slide, stopNavigationEventsPropagation, useLightboxState} from 'yet-another-react-lightbox';
 import Counter from 'yet-another-react-lightbox/plugins/counter';
 import Download from 'yet-another-react-lightbox/plugins/download';
@@ -26,8 +26,8 @@ export interface FullScreenMediaViewerProps {
     onClose: () => void;
     onNavigate: (mediaId: string) => void;
     onSetFavorite: (media: Media, favorite: boolean) => void;
-    tagging: TaggingSelection;
-    taggingHandlers: TaggingHandlers;
+    tagging?: TaggingSelection;
+    taggingHandlers?: TaggingHandlers;
 }
 
 // Widths requested through the custom image URL (`contentPath?w=<width>`). YARL
@@ -80,17 +80,23 @@ const aboveLightbox = (theme: Theme): Theme => ({
     },
 });
 
-type TagButtonProps = Pick<FullScreenMediaViewerProps, 'medias' | 'tagging' | 'taggingHandlers'>;
+type TagButtonProps = Pick<FullScreenMediaViewerProps, 'medias'> & Required<Pick<FullScreenMediaViewerProps, 'tagging' | 'taggingHandlers'>>;
 
 function TagButton({medias, tagging, taggingHandlers}: TagButtonProps) {
     const {currentIndex} = useLightboxState();
     const [tagIcon, setTagIcon] = useState<HTMLElement | null>(null);
+    const closeTagsOnExit = useRef<(() => void) | undefined>(undefined);
     const media = medias[currentIndex];
+    const editedTags = media && tagging.taggingMedia?.media.id === media.id ? tagging.taggingMedia : undefined;
+
+    useEffect(() => {
+        closeTagsOnExit.current = editedTags ? taggingHandlers.closeMediaTags : undefined;
+    });
+    useEffect(() => () => closeTagsOnExit.current?.(), []);
+
     if (!media) {
         return null;
     }
-
-    const editedTags = tagging.taggingMedia?.media.id === media.id ? tagging.taggingMedia : undefined;
 
     return (
         <ThemeProvider theme={aboveLightbox}>
@@ -145,6 +151,7 @@ function FavoriteButton({medias, onSetFavorite}: Pick<FullScreenMediaViewerProps
 export function FullScreenMediaViewer({medias, displayedIndex, slideshow, tagging, taggingHandlers, onClose, onNavigate, onSetFavorite}: FullScreenMediaViewerProps) {
     const [index, setIndex] = useState(displayedIndex);
     const slides = useMemo(() => medias.map(toSlide), [medias]);
+    const canTag = tagging !== undefined && tagging.taggingMode !== 'disabled' && taggingHandlers !== undefined;
 
     return (
         <Lightbox
@@ -159,7 +166,7 @@ export function FullScreenMediaViewer({medias, displayedIndex, slideshow, taggin
             slideshow={{autoplay: slideshow}}
             toolbar={{
                 buttons: [
-                    ...(tagging.taggingMode !== 'disabled' ? [<TagButton key="tag" medias={medias} tagging={tagging} taggingHandlers={taggingHandlers}/>] : []),
+                    ...(canTag ? [<TagButton key="tag" medias={medias} tagging={tagging} taggingHandlers={taggingHandlers}/>] : []),
                     <FavoriteButton key="favorite" medias={medias} onSetFavorite={onSetFavorite}/>,
                     'download',
                     'slideshow',
@@ -172,8 +179,8 @@ export function FullScreenMediaViewer({medias, displayedIndex, slideshow, taggin
                     if (media && viewedIndex !== index) {
                         setIndex(viewedIndex);
                         onNavigate(media.id);
-                        if (tagging.taggingMedia) {
-                            taggingHandlers.closeMediaTags();
+                        if (tagging?.taggingMedia) {
+                            taggingHandlers?.closeMediaTags();
                         }
                     }
                 },

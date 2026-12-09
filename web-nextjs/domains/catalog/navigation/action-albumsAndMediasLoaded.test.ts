@@ -126,7 +126,7 @@ describe("action:albumsAndMediasLoaded", () => {
             previousAlbum: undefined,
             nextAlbum: twoAlbums[0],
             medias: someMediasByDays,
-            firstMediaHref: "/albums/herself/feb-25/photos/media-1?play",
+            firstMediaId: "media-1",
         });
         expect(got.albumFilter).toEqual(loadedStateWithTwoAlbums.albumFilterOptions[1]);
     });
@@ -162,7 +162,7 @@ describe("action:albumsAndMediasLoaded", () => {
             previousAlbum: undefined,
             nextAlbum: undefined,
             medias: someMediasByDays,
-            firstMediaHref: "/albums/herself/feb-25/photos/media-1?play",
+            firstMediaId: "media-1",
         });
         expect(got.albumFilter).toEqual(allAlbumFilter);
         expect(got.albumFilterOptions).toEqual([allAlbumFilter]);

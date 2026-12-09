@@ -5,6 +5,7 @@ import {AlbumPageContentView} from './index';
 import {AppLayoutView} from '@/components/AppLayout';
 import {CatalogViewerState, MediaType, MediaWithinADay, UserDetails} from '@/domains/catalog/language';
 import {catalogViewerPageSelector} from '@/domains/catalog/navigation/selector-catalog-viewer-page';
+import {selectFullScreenMediaViewer} from '@/domains/catalog/navigation/selector-fullScreenMediaViewer';
 import {loadedStateWithTwoAlbums, sampleAlbums, someMediasByDays,} from '@/domains/catalog/tests/test-helper-state';
 
 const astroBot = sampleAlbums[1].albumId;
@@ -228,6 +229,10 @@ const baseState: CatalogViewerState = {
 const baseSelection = catalogViewerPageSelector(baseState);
 
 const actionArgs = {
+    viewer: undefined,
+    onOpenMedia: fn(),
+    onCloseMedia: fn(),
+    onShowMedia: fn(),
     onPlay: fn(),
     onShare: fn(),
     onRename: fn(),
@@ -456,4 +461,15 @@ export const VisitorWithTags: Story = {
         tagging: {taggingMode: 'disabled'},
     },
     decorators: [overlayVisible],
+};
+
+export const MediaOpened: Story = {
+    args: {viewer: selectFullScreenMediaViewer(multiDayMedias, {mediaId: multiDayMedias[0].medias[1].id, slideshow: false})},
+};
+
+export const PhotoTagsInTheViewer: Story = {
+    args: {
+        ...catalogViewerPageSelector(withTagging({mediaTagInfo: {mediaId: multiDayMedias[0].medias[0].id}})),
+        viewer: selectFullScreenMediaViewer(multiDayMedias, {mediaId: multiDayMedias[0].medias[0].id, slideshow: false}),
+    },
 };

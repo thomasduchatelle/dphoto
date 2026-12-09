@@ -1,10 +1,6 @@
-import {Metadata} from 'next';
-import {serverSideThunk} from '@/libs/dthunks/server';
-import {catalogThunks} from '@/domains/catalog/thunks';
-import {initialCatalogState} from '@/domains/catalog/language/initial-catalog-state';
-import {newServerSideRestCatalogAdapter} from '@/domains/catalog/adapters/server-adapter-factory';
-import {mustBeAuthenticated} from '../../../../../auth-utils';
-import {PhotoViewerClient} from '../../_components/PhotoViewerClient';
+import {redirect} from 'next/navigation';
+import {albumUrl} from '@/domains/catalog/navigation/album-url';
+import {withOpenedMedia} from '@/domains/catalog/navigation/media-viewer-url';
 
 interface PhotoPageParams {
     ownerId: string;
@@ -12,36 +8,14 @@ interface PhotoPageParams {
     photoId: string;
 }
 
-export async function generateMetadata({params}: {
-    params: Promise<PhotoPageParams>;
-}): Promise<Metadata> {
-    await params;
-    return {
-        title: 'DPhoto',
-        description: 'Photo management application',
-    };
+interface PhotoPageSearchParams {
+    play?: string | string[];
 }
 
-export default async function PhotoPage({params}: { params: Promise<PhotoPageParams> }) {
+export default async function PhotoPage({params, searchParams}: { params: Promise<PhotoPageParams>, searchParams: Promise<PhotoPageSearchParams> }) {
     const {ownerId, albumId: folderName, photoId} = await params;
+    const {play} = await searchParams;
     const albumId = {owner: decodeURIComponent(ownerId), folderName: decodeURIComponent(folderName)};
 
-    const currentUser = await mustBeAuthenticated();
-    const loadAlbumPage = serverSideThunk(
-        catalogThunks.loadAlbumPage,
-        {adapter: newServerSideRestCatalogAdapter()},
-    );
-    const catalogState = await loadAlbumPage(initialCatalogState(currentUser), albumId);
-
-    if (catalogState.error) {
-        throw catalogState.error;
-    }
-
-    return (
-        <PhotoViewerClient
-            initialState={catalogState}
-            mediaId={decodeURIComponent(photoId)}
-            closeBehavior="album"
-        />
-    );
+    redirect(withOpenedMedia(albumUrl(albumId), {mediaId: decodeURIComponent(photoId), slideshow: play !== undefined}));
 }

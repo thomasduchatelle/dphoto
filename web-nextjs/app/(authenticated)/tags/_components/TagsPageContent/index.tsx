@@ -4,13 +4,16 @@ import {useMemo, useReducer, useState} from 'react';
 import {Box, Button, Drawer, Typography} from '@mui/material';
 import LocalOfferOutlinedIcon from '@mui/icons-material/LocalOfferOutlined';
 import StarOutlineIcon from '@mui/icons-material/StarOutline';
-import {Media} from '@/domains/catalog/language';
+import {Media, MediaId} from '@/domains/catalog/language';
+import {FullScreenMediaViewerSelection} from '@/domains/catalog/navigation/selector-fullScreenMediaViewer';
 import {tagPageReducer, TagPageSelection, tagPageSelector, tagPageThunks, TagPageState} from '@/domains/catalog/tags';
 import {newClientAdapterFactory} from '@/domains/catalog/adapters/client-adapter-factory';
 import {useSessionAwareThunks} from '@/libs/security/client';
 import {MediaGrid} from '@/components/MediaGrid';
+import {FullScreenMediaViewer} from '@/components/FullScreenMediaViewer';
 import {PageMessage} from '@/components/PageMessage';
 import {TagSwitcher} from './TagSwitcher';
+import {useMediaViewer} from '../../../_components/useMediaViewer';
 
 export interface TagsPageContentProps {
     initialState: TagPageState;
@@ -20,15 +23,30 @@ export function TagsPageContent({initialState}: TagsPageContentProps) {
     const [state, dispatch] = useReducer(tagPageReducer, initialState);
     const adapter = useMemo(() => newClientAdapterFactory(), []);
     const thunks = useSessionAwareThunks(tagPageThunks, {dispatch, adapter}, state);
+    const selection = tagPageSelector(state);
+    const {viewer, openMedia, closeMedia, showMedia} = useMediaViewer(selection.medias);
 
-    return <TagsPageContentView {...tagPageSelector(state)} onSetFavorite={thunks.setFavorite}/>;
+    return (
+        <TagsPageContentView
+            {...selection}
+            viewer={viewer}
+            onOpenMedia={(media) => openMedia(media.id)}
+            onCloseMedia={closeMedia}
+            onShowMedia={showMedia}
+            onSetFavorite={thunks.setFavorite}
+        />
+    );
 }
 
 export interface TagsPageContentViewProps extends TagPageSelection {
+    viewer: FullScreenMediaViewerSelection | undefined;
+    onOpenMedia: (media: Media) => void;
+    onCloseMedia: () => void;
+    onShowMedia: (mediaId: MediaId) => void;
     onSetFavorite: (media: Media, favorite: boolean) => void;
 }
 
-export function TagsPageContentView({favorites, selectedTag, tagGroups, medias, onSetFavorite}: TagsPageContentViewProps) {
+export function TagsPageContentView({favorites, selectedTag, tagGroups, medias, viewer, onOpenMedia, onCloseMedia, onShowMedia, onSetFavorite}: TagsPageContentViewProps) {
     const [drawerOpen, setDrawerOpen] = useState(false);
     const hasTags = tagGroups.length > 0;
 
@@ -79,7 +97,7 @@ export function TagsPageContentView({favorites, selectedTag, tagGroups, medias, 
                 </Box>
 
                 {medias.length > 0 ? (
-                    <MediaGrid medias={medias} onSetFavorite={onSetFavorite}/>
+                    <MediaGrid medias={medias} onOpen={onOpenMedia} onSetFavorite={onSetFavorite}/>
                 ) : selectedTag ? (
                     <PageMessage
                         icon={<LocalOfferOutlinedIcon/>}
@@ -98,6 +116,17 @@ export function TagsPageContentView({favorites, selectedTag, tagGroups, medias, 
             <Drawer anchor="left" open={drawerOpen} onClose={() => setDrawerOpen(false)} slotProps={{paper: {sx: {width: 280, p: 2}}}}>
                 <TagSwitcher favorites={favorites} tagGroups={tagGroups} onNavigate={() => setDrawerOpen(false)}/>
             </Drawer>
+
+            {viewer && (
+                <FullScreenMediaViewer
+                    medias={viewer.medias}
+                    displayedIndex={viewer.displayedIndex}
+                    slideshow={viewer.slideshow}
+                    onClose={onCloseMedia}
+                    onNavigate={onShowMedia}
+                    onSetFavorite={onSetFavorite}
+                />
+            )}
         </Box>
     );
 }

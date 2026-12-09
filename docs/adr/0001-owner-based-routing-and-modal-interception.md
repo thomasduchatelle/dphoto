@@ -1,6 +1,6 @@
 # ADR-0001: Owner-based album routing with parallel-route modal interception
 
-- Status: accepted
+- Status: partially superseded by ADR-0010 (the viewer is an overlay of the list page, opened by a search parameter)
 - Date: 2026-01-31
 - Scope: `web-nextjs` (NextJS App Router)
 

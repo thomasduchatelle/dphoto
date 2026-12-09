@@ -24,7 +24,7 @@ describe("action:mediaLoadFailed", () => {
         expect(catalogViewerPageSelector(got)).toEqual({
             ...selectionForLoadedStateWithTwoAlbums,
             medias: [],
-            firstMediaHref: undefined,
+            firstMediaId: undefined,
             error: testError,
         });
     });
@@ -42,7 +42,7 @@ describe("action:mediaLoadFailed", () => {
         expect(catalogViewerPageSelector(got)).toEqual({
             ...selectionForLoadedStateWithTwoAlbums,
             medias: [],
-            firstMediaHref: undefined,
+            firstMediaId: undefined,
             error: testError,
             albumsLoaded: true,
             mediasLoaded: true,
@@ -76,7 +76,7 @@ describe("action:mediaLoadFailed", () => {
             previousAlbum: undefined,
             nextAlbum: twoAlbums[0],
             medias: [],
-            firstMediaHref: undefined,
+            firstMediaId: undefined,
             error: testError,
         });
         expect(got.albumFilter).toEqual(loadedStateWithTwoAlbums.albumFilterOptions[1]);

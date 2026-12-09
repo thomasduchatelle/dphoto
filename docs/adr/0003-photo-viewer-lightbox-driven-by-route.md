@@ -1,6 +1,6 @@
 # ADR-0003: Photo viewer uses a lightbox library driven by the route
 
-- Status: accepted
+- Status: partially superseded by ADR-0010 (the viewer is an overlay of the list page, opened by a search parameter)
 - Date: 2026-09-06
 - Scope: `web-nextjs` (NextJS App Router)
 

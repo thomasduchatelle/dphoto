@@ -3,9 +3,10 @@
 import {useEffect, useMemo, useReducer} from 'react';
 import {notFound, useParams, useRouter} from 'next/navigation';
 import {Alert, Box, Snackbar} from '@mui/material';
-import {catalogReducer, catalogThunks, CatalogViewerState, Media, TaggingHandlers} from '@/domains/catalog';
+import {catalogReducer, catalogThunks, CatalogViewerState, Media, MediaId, TaggingHandlers} from '@/domains/catalog';
 import {CatalogViewerPageSelection, catalogViewerPageSelector} from '@/domains/catalog/navigation/selector-catalog-viewer-page';
 import {albumUrl} from '@/domains/catalog/navigation/album-url';
+import {FullScreenMediaViewerSelection} from '@/domains/catalog/navigation/selector-fullScreenMediaViewer';
 import {createDialogSelector} from '@/domains/catalog/album-create';
 import {deleteDialogSelector} from '@/domains/catalog/album-delete/selector-deleteDialogSelector';
 import {editDatesDialogSelector} from '@/domains/catalog/album-edit-dates/selector-editDatesDialogSelector';
@@ -15,6 +16,7 @@ import {newClientAdapterFactory} from '@/domains/catalog/adapters/client-adapter
 import {useSessionAwareThunks} from '@/libs/security/client';
 import {ErrorMessage} from '@/components/ErrorMessage';
 import {MediaGrid} from '@/components/MediaGrid';
+import {FullScreenMediaViewer} from '@/components/FullScreenMediaViewer';
 import {AlbumHeader} from '../AlbumHeader';
 import {AlbumRail} from '../AlbumRail';
 import {NeighbourAlbumLink} from '../NeighbourAlbumLink';
@@ -28,6 +30,7 @@ import {EditNameDialog} from '../EditNameDialog';
 import {ShareAlbumModal} from '@/components/ShareAlbumModal';
 import {TaggingBanner} from '../TaggingBanner';
 import {useTaggingShortcuts} from './useTaggingShortcuts';
+import {useMediaViewer} from '../../../../../_components/useMediaViewer';
 
 export interface AlbumPageContentProps {
     initialState: CatalogViewerState;
@@ -42,6 +45,7 @@ export function AlbumPageContent({initialState}: AlbumPageContentProps) {
     const thunks = useSessionAwareThunks(catalogThunks, {dispatch, adapter}, state);
 
     const selection = catalogViewerPageSelector(state);
+    const {viewer, openMedia, closeMedia, showMedia} = useMediaViewer(selection.medias);
     useTaggingShortcuts(selection.tagging, thunks.toggleTaggingMode, thunks.exitTaggingMode);
 
     const displayedAlbumId = selection.displayedAlbum?.albumId;
@@ -56,13 +60,17 @@ export function AlbumPageContent({initialState}: AlbumPageContentProps) {
         notFound();
     }
 
-    const firstMediaHref = selection.firstMediaHref;
+    const firstMediaId = selection.firstMediaId;
 
     return (
         <>
             <AlbumPageContentView
                 {...selection}
-                onPlay={firstMediaHref ? () => router.push(firstMediaHref) : undefined}
+                viewer={viewer}
+                onOpenMedia={(media) => openMedia(media.id)}
+                onCloseMedia={closeMedia}
+                onShowMedia={showMedia}
+                onPlay={firstMediaId ? () => openMedia(firstMediaId, true) : undefined}
                 onShare={() => displayedAlbumId && thunks.openSharingModal(displayedAlbumId)}
                 onRename={thunks.openEditNameDialog}
                 onEditDates={thunks.openEditDatesDialog}
@@ -117,6 +125,10 @@ export function AlbumPageContent({initialState}: AlbumPageContentProps) {
 }
 
 export interface AlbumPageContentViewProps extends CatalogViewerPageSelection {
+    viewer: FullScreenMediaViewerSelection | undefined;
+    onOpenMedia: (media: Media) => void;
+    onCloseMedia: () => void;
+    onShowMedia: (mediaId: MediaId) => void;
     onPlay: (() => void) | undefined;
     onShare: () => void;
     onRename: () => void;
@@ -131,12 +143,15 @@ export function AlbumPageContentView({
                                          railAlbums,
                                          displayedAlbum,
                                          medias,
-                                         firstMediaHref,
                                          previousAlbum,
                                          nextAlbum,
                                          error,
                                          displayedAlbumIsOwned,
                                          tagging,
+                                         viewer,
+                                         onOpenMedia,
+                                         onCloseMedia,
+                                         onShowMedia,
                                          onPlay,
                                          onShare,
                                          onRename,
@@ -150,6 +165,8 @@ export function AlbumPageContentView({
         return <ErrorMessage error={error} title="Failed to load the album"/>;
     }
 
+    const pageTagging = viewer ? {...tagging, taggingMedia: undefined, failure: undefined} : tagging;
+
     return (
         <Box sx={{display: 'flex', alignItems: 'flex-start', mx: {xs: -2, sm: -3, md: -4}, mt: {xs: -2, sm: -3, md: -4}}}>
             <AlbumRail albums={railAlbums} displayedAlbumId={displayedAlbum?.albumId}/>
@@ -158,7 +175,7 @@ export function AlbumPageContentView({
                 <AlbumHeader
                     album={displayedAlbum}
                     isOwner={displayedAlbumIsOwned}
-                    playHref={firstMediaHref}
+                    onPlay={onPlay}
                     taggingMode={tagging.taggingMode}
                     onToggleTaggingMode={taggingHandlers.toggleTaggingMode}
                     onShare={onShare}
@@ -178,8 +195,9 @@ export function AlbumPageContentView({
                     <>
                         <MediaGrid
                             medias={medias}
+                            onOpen={onOpenMedia}
                             onSetFavorite={onSetFavorite}
-                            tagging={tagging}
+                            tagging={pageTagging}
                             taggingHandlers={taggingHandlers}
                         />
                         {nextAlbum && (
@@ -209,14 +227,26 @@ export function AlbumPageContentView({
                 onDelete={onDelete}
                 onCreateAlbum={onCreateAlbum}
             />
+            {viewer && (
+                <FullScreenMediaViewer
+                    medias={viewer.medias}
+                    displayedIndex={viewer.displayedIndex}
+                    slideshow={viewer.slideshow}
+                    onClose={onCloseMedia}
+                    onNavigate={onShowMedia}
+                    onSetFavorite={onSetFavorite}
+                    tagging={tagging}
+                    taggingHandlers={taggingHandlers}
+                />
+            )}
             <Snackbar
-                open={Boolean(tagging.failure)}
+                open={Boolean(pageTagging.failure)}
                 autoHideDuration={6000}
                 anchorOrigin={{vertical: 'bottom', horizontal: 'center'}}
                 onClose={(_, reason) => reason !== 'clickaway' && taggingHandlers.dismissTaggingFailure()}
             >
                 <Alert severity="error" variant="filled" onClose={taggingHandlers.dismissTaggingFailure}>
-                    {tagging.failure}
+                    {pageTagging.failure}
                 </Alert>
             </Snackbar>
         </Box>

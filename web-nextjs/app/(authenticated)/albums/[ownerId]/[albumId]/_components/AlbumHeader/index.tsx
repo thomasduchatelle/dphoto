@@ -16,7 +16,7 @@ import {toLocaleDateWithDay} from "@/libs/dates";
 export interface AlbumHeaderProps {
     album: Album | undefined;
     isOwner: boolean;
-    playHref: string | undefined;
+    onPlay: (() => void) | undefined;
     taggingMode: TaggingMode;
     onToggleTaggingMode: () => void;
     onShare: () => void;
@@ -26,7 +26,7 @@ export interface AlbumHeaderProps {
     onCreateAlbum: () => void;
 }
 
-export function AlbumHeader({album, isOwner, playHref, taggingMode, onToggleTaggingMode, onShare, onRename, onEditDates, onDelete, onCreateAlbum}: AlbumHeaderProps) {
+export function AlbumHeader({album, isOwner, onPlay, taggingMode, onToggleTaggingMode, onShare, onRename, onEditDates, onDelete, onCreateAlbum}: AlbumHeaderProps) {
     return (
         <Box
             sx={(theme) => ({
@@ -61,10 +61,8 @@ export function AlbumHeader({album, isOwner, playHref, taggingMode, onToggleTagg
                     <span>
                         <IconButton
                             color='secondary'
-                            component={Link}
-                            href={playHref ?? ''}
-                            prefetch={false}
-                            disabled={!playHref}
+                            onClick={onPlay}
+                            disabled={!onPlay}
                             aria-label="Play"
                         >
                             <PlayArrowIcon/>

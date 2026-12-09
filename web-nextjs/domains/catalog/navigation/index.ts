@@ -28,3 +28,4 @@ export * from "./selector-catalog-viewer-page";
 export * from "./selector-fullScreenMediaViewer";
 export * from "./album-url";
 export * from "./photo-url";
+export * from "./media-viewer-url";

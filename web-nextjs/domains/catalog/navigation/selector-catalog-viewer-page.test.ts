@@ -42,16 +42,16 @@ describe('catalogViewerPageSelector', () => {
         expect(result.nextAlbum).toBeUndefined();
     });
 
-    it('returns the auto-playing photo URL of the first media as firstMediaHref so Play starts the slideshow', () => {
+    it('returns the first media as the one Play starts the slideshow with', () => {
         const result = catalogViewerPageSelector(loadedStateWithTwoAlbums);
 
-        expect(result.firstMediaHref).toEqual('/albums/myself/jan-25/photos/media-1?play');
+        expect(result.firstMediaId).toEqual('media-1');
     });
 
-    it('returns undefined firstMediaHref when the album has no media', () => {
+    it('returns no firstMediaId when the album has no media', () => {
         const result = catalogViewerPageSelector({...loadedStateWithTwoAlbums, medias: []});
 
-        expect(result.firstMediaHref).toBeUndefined();
+        expect(result.firstMediaId).toBeUndefined();
     });
 
     it('limits railAlbums to a 7-album window centred on the displayed album within the filtered list', () => {
