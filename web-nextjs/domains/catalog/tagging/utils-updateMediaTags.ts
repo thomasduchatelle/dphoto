@@ -1,4 +1,4 @@
-import {CatalogViewerState, MediaId, MediaTagInfo, Owner} from "../language";
+import {CatalogViewerState, MediaId, Owner} from "../language";
 
 export interface MediaTagPayload {
     owner: Owner
@@ -19,8 +19,4 @@ export function addTag(tags: string[], tag: string): string[] {
 
 export function removeTag(tags: string[], tag: string): string[] {
     return tags.filter(t => t !== tag);
-}
-
-export function clearMediaTagSearch({tagging: {mediaTagInfo}}: CatalogViewerState, mediaId: MediaId): MediaTagInfo | undefined {
-    return mediaTagInfo?.mediaId === mediaId ? {mediaId, search: ""} : mediaTagInfo;
 }

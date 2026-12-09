@@ -1,18 +1,24 @@
 'use client';
 
 import {Box, Button, Drawer, Popover, Typography, useMediaQuery, useTheme} from '@mui/material';
-import {TaggingMedia} from '@/domains/catalog/language';
+import {Media, TaggingMedia} from '@/domains/catalog/language';
 import {TagSearch, TagSearchHandlers} from '@/components/TagSearch';
 
-export interface MediaTagEditorProps extends TagSearchHandlers {
+export interface MediaTagEditorProps {
     taggingMedia: TaggingMedia;
     anchorEl: HTMLElement | null;
     onClose: () => void;
+    onToggleTag: (media: Media, tag: string) => void;
+    onAddTag: (media: Media, tag: string) => void;
 }
 
-export function MediaTagEditor({taggingMedia, anchorEl, onClose, ...handlers}: MediaTagEditorProps) {
+export function MediaTagEditor({taggingMedia, anchorEl, onClose, onToggleTag, onAddTag}: MediaTagEditorProps) {
     const bottomSheet = useMediaQuery(useTheme().breakpoints.down('lg'), {noSsr: true});
     const {media} = taggingMedia;
+    const handlers: TagSearchHandlers = {
+        onSelect: (tag) => onToggleTag(media, tag),
+        onSubmit: (tag) => onAddTag(media, tag),
+    };
 
     if (!bottomSheet) {
         return (
@@ -24,7 +30,7 @@ export function MediaTagEditor({taggingMedia, anchorEl, onClose, ...handlers}: M
                 transformOrigin={{vertical: 'top', horizontal: 'right'}}
             >
                 <Box sx={{p: 1.5, width: 340}}>
-                    <TagSearch tagSearch={taggingMedia} layout="stack" placeholder="Search or create a tag" autoFocus {...handlers}/>
+                    <TagSearch candidates={taggingMedia} layout="stack" placeholder="Search or create a tag" autoFocus {...handlers}/>
                 </Box>
             </Popover>
         );
@@ -44,7 +50,7 @@ export function MediaTagEditor({taggingMedia, anchorEl, onClose, ...handlers}: M
                 <Button onClick={onClose}>Done</Button>
             </Box>
             <Box sx={{px: 2, pb: 3, overflowY: 'auto'}}>
-                <TagSearch tagSearch={taggingMedia} layout="stack" placeholder="Search or create a tag" chipSize="medium" {...handlers}/>
+                <TagSearch candidates={taggingMedia} layout="stack" placeholder="Search or create a tag" chipSize="medium" {...handlers}/>
             </Box>
         </Drawer>
     );

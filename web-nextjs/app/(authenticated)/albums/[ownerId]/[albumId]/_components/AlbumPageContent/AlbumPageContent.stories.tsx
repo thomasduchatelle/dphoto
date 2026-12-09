@@ -1,5 +1,5 @@
 import type {Meta, StoryObj} from '@storybook/nextjs-vite';
-import {fn} from 'storybook/test';
+import {expect, fireEvent, fn, within} from 'storybook/test';
 import {Box} from '@mui/material';
 import {AlbumPageContentView} from './index';
 import {AppLayoutView} from '@/components/AppLayout';
@@ -238,15 +238,12 @@ const actionArgs = {
     taggingHandlers: {
         toggleTaggingMode: fn(),
         exitTaggingMode: fn(),
-        changeTaggingModeSearch: fn(),
         activateTag: fn(),
-        submitTaggingModeSearch: fn(),
         toggleActiveTag: fn(),
         openMediaTags: fn(),
         closeMediaTags: fn(),
-        changeMediaTagSearch: fn(),
         toggleMediaTag: fn(),
-        submitMediaTagSearch: fn(),
+        addMediaTag: fn(),
         removeTag: fn(),
         dismissTaggingFailure: fn(),
     },
@@ -421,25 +418,41 @@ const withTagging = (tagging: Partial<CatalogViewerState['tagging']>): CatalogVi
 });
 
 export const TaggingMode: Story = {
-    args: catalogViewerPageSelector(withTagging({taggingMode: {search: ''}})),
+    args: catalogViewerPageSelector(withTagging({taggingMode: {}})),
 };
 
 export const TaggingModeWithActiveTag: Story = {
-    args: catalogViewerPageSelector(withTagging({taggingMode: {search: '', activeTag: 'people:luke'}})),
+    args: catalogViewerPageSelector(withTagging({taggingMode: {activeTag: 'people:luke'}})),
 };
 
 export const TaggingModeInvalidSearch: Story = {
-    args: catalogViewerPageSelector(withTagging({
-        taggingMode: {search: 'luke', error: 'A tag must be in the form namespace:value (e.g. people:luke)'},
-    })),
+    args: catalogViewerPageSelector(withTagging({taggingMode: {}})),
+    play: async ({canvasElement, args}) => {
+        const canvas = within(canvasElement);
+        const search = await canvas.findByPlaceholderText('Pick or create a tag…');
+        fireEvent.change(search, {target: {value: 'luke'}});
+        fireEvent.keyDown(search, {key: 'Enter'});
+        await canvas.findByText('A tag must be in the form namespace:value (e.g. people:luke)');
+        await expect(args.taggingHandlers.activateTag).not.toHaveBeenCalled();
+    },
 };
 
 export const PhotoTags: Story = {
-    args: catalogViewerPageSelector(withTagging({mediaTagInfo: {mediaId: multiDayMedias[0].medias[0].id, search: ''}})),
+    args: catalogViewerPageSelector(withTagging({mediaTagInfo: {mediaId: multiDayMedias[0].medias[0].id}})),
+};
+
+export const PhotoTagsSearch: Story = {
+    args: catalogViewerPageSelector(withTagging({mediaTagInfo: {mediaId: multiDayMedias[0].medias[0].id}})),
+    play: async ({canvasElement}) => {
+        const body = within(canvasElement.ownerDocument.body);
+        fireEvent.change(await body.findByPlaceholderText('Search or create a tag'), {target: {value: 'people'}});
+        await body.findByRole('button', {name: 'people:han'});
+        await expect(body.queryByRole('button', {name: 'place:beach'})).toBeNull();
+    },
 };
 
 export const UntaggedPhotoTags: Story = {
-    args: catalogViewerPageSelector(withTagging({mediaTagInfo: {mediaId: multiDayMedias[0].medias[1].id, search: ''}})),
+    args: catalogViewerPageSelector(withTagging({mediaTagInfo: {mediaId: multiDayMedias[0].medias[1].id}})),
 };
 
 export const TaggingFailure: Story = {

@@ -18,6 +18,8 @@ export function useThunks<
 ): {
     [K in keyof T]: T[K] extends ThunkDeclaration<State, any, infer F, PartialFactoryArgs> ? F : never
 } {
+    const stableFactoryArgs = useStableSelector(sameFactoryArgs<PartialFactoryArgs>)(factoryArgs);
+
     // Compute all callbacks
     const callbacks = {} as {
         [K in keyof T]: T[K] extends ThunkDeclaration<State, any, infer F, PartialFactoryArgs> ? F : never
@@ -30,13 +32,17 @@ export function useThunks<
         // eslint-disable-next-line react-hooks/rules-of-hooks, react-hooks/exhaustive-deps
         callbacks[key] = useCallback(
             declaration.factory({
-                ...factoryArgs,
+                ...stableFactoryArgs,
                 partialState
             }),
-            [factoryArgs, partialState]
+            [stableFactoryArgs, partialState]
         ) as any;
     }
     // Memoize the returned object so its reference is stable if all callbacks are the same
     // eslint-disable-next-line react-hooks/rules-of-hooks, react-hooks/exhaustive-deps
     return useMemo(() => callbacks, Object.values(callbacks));
+}
+
+function sameFactoryArgs<PartialFactoryArgs>(factoryArgs: PartialFactoryArgs): PartialFactoryArgs {
+    return factoryArgs;
 }

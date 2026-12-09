@@ -53,15 +53,12 @@ const sampleMedias: Media[] = [
 const taggingHandlers: TaggingHandlers = {
     toggleTaggingMode: fn(),
     exitTaggingMode: fn(),
-    changeTaggingModeSearch: fn(),
     activateTag: fn(),
-    submitTaggingModeSearch: fn(),
     toggleActiveTag: fn(),
     openMediaTags: fn(),
     closeMediaTags: fn(),
-    changeMediaTagSearch: fn(),
     toggleMediaTag: fn(),
-    submitMediaTagSearch: fn(),
+    addMediaTag: fn(),
     removeTag: fn(),
     dismissTaggingFailure: fn(),
 };
@@ -109,13 +106,13 @@ export const TaggingTheMedia: Story = {
             taggingMode: 'available',
             taggingMedia: {
                 media: taggedMedia,
-                search: '',
-                recommendations: [
+                tags: [
                     {tag: 'people:luke', enabled: true},
                     {tag: 'place:sea', enabled: true},
                     {tag: 'people:leia', enabled: false},
                     {tag: 'event:birthday', enabled: false},
                 ],
+                maxRecommendations: 10,
             },
         },
     },

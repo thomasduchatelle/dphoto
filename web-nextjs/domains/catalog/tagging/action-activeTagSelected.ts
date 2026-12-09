@@ -9,7 +9,7 @@ export const activeTagSelected = createAction<CatalogViewerState, string>(
         }
         return {
             ...current,
-            tagging: {...current.tagging, taggingMode: {search: "", activeTag: tag}},
+            tagging: {...current.tagging, taggingMode: {activeTag: tag}},
         };
     }
 );

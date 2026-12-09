@@ -13,7 +13,7 @@ export const mediaTagsOpened = createAction<CatalogViewerState, MediaTagsOpenedP
         tagging: {
             ...current.tagging,
             ownerTags: ownerTags ?? current.tagging.ownerTags,
-            mediaTagInfo: {mediaId, search: ""},
+            mediaTagInfo: {mediaId},
         },
     })
 );
