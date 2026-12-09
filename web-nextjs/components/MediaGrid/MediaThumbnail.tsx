@@ -14,7 +14,7 @@ import {photoUrl} from '@/domains/catalog/navigation/photo-url';
 import {toLocaleTimeOfDay} from '@/libs/dates';
 import type {TaggingSelection} from '@/domains/catalog/language';
 import type {TaggingHandlers} from '@/domains/catalog/thunks';
-import {MediaTagEditor} from './MediaTagEditor';
+import {MediaTagEditor} from '@/components/MediaTagEditor';
 
 export interface MediaThumbnailProps {
     media: Media;

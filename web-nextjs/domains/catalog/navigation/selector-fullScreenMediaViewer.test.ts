@@ -62,7 +62,14 @@ describe('selectFullScreenMediaViewer', () => {
             medias: [mediaA, mediaB, mediaC],
             displayedIndex: 1,
             mediaNotFound: false,
+            tagging: {taggingMode: 'available'},
         });
+    });
+
+    it('disables the tagging of the medias of an album owned by someone else', () => {
+        const result = selectFullScreenMediaViewer({...stateWithMultipleMedias, mediasLoadedFromAlbumId: twoAlbums[1].albumId}, 'media-b');
+
+        expect(result.tagging).toEqual({taggingMode: 'disabled'});
     });
 
     it('flags the media as not found when the mediaId is not part of the album', () => {
@@ -73,6 +80,7 @@ describe('selectFullScreenMediaViewer', () => {
             medias: someMediasByDays.flatMap(group => group.medias),
             displayedIndex: -1,
             mediaNotFound: true,
+            tagging: {taggingMode: 'available'},
         });
     });
 });

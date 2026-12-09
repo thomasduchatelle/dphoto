@@ -1,6 +1,7 @@
 'use client';
 
-import Lightbox, {Slide, useLightboxState} from 'yet-another-react-lightbox';
+import {useMemo, useState} from 'react';
+import Lightbox, {Slide, stopNavigationEventsPropagation, useLightboxState} from 'yet-another-react-lightbox';
 import Counter from 'yet-another-react-lightbox/plugins/counter';
 import Download from 'yet-another-react-lightbox/plugins/download';
 import Slideshow from 'yet-another-react-lightbox/plugins/slideshow';
@@ -8,9 +9,14 @@ import Video from 'yet-another-react-lightbox/plugins/video';
 import Zoom from 'yet-another-react-lightbox/plugins/zoom';
 import 'yet-another-react-lightbox/styles.css';
 import 'yet-another-react-lightbox/plugins/counter.css';
+import {Alert, Box, IconButton, Snackbar} from '@mui/material';
 import {Theme, ThemeProvider} from '@mui/material/styles';
-import {Media, MediaType} from '@/domains/catalog/language';
+import LocalOfferIcon from '@mui/icons-material/LocalOffer';
+import LocalOfferOutlinedIcon from '@mui/icons-material/LocalOfferOutlined';
+import {Media, MediaType, TaggingSelection} from '@/domains/catalog/language';
+import type {TaggingHandlers} from '@/domains/catalog/thunks';
 import {FavoriteStar} from '@/components/FavoriteStar';
+import {MediaTagEditor} from '@/components/MediaTagEditor';
 import {mediaUrl} from '@/libs/requests/media-url';
 
 export interface FullScreenMediaViewerProps {
@@ -20,6 +26,8 @@ export interface FullScreenMediaViewerProps {
     onClose: () => void;
     onNavigate: (mediaId: string) => void;
     onSetFavorite: (media: Media, favorite: boolean) => void;
+    tagging: TaggingSelection;
+    taggingHandlers: TaggingHandlers;
 }
 
 // Widths requested through the custom image URL (`contentPath?w=<width>`). YARL
@@ -61,7 +69,65 @@ function toSlide(media: Media): Slide {
 
 const YARL_PORTAL_Z_INDEX = 9999;
 
-const aboveLightbox = (theme: Theme): Theme => ({...theme, zIndex: {...theme.zIndex, tooltip: YARL_PORTAL_Z_INDEX + 1}});
+const aboveLightbox = (theme: Theme): Theme => ({
+    ...theme,
+    zIndex: {
+        ...theme.zIndex,
+        drawer: YARL_PORTAL_Z_INDEX + 1,
+        modal: YARL_PORTAL_Z_INDEX + 1,
+        snackbar: YARL_PORTAL_Z_INDEX + 1,
+        tooltip: YARL_PORTAL_Z_INDEX + 2,
+    },
+});
+
+type TagButtonProps = Pick<FullScreenMediaViewerProps, 'medias' | 'tagging' | 'taggingHandlers'>;
+
+function TagButton({medias, tagging, taggingHandlers}: TagButtonProps) {
+    const {currentIndex} = useLightboxState();
+    const [tagIcon, setTagIcon] = useState<HTMLElement | null>(null);
+    const media = medias[currentIndex];
+    if (!media) {
+        return null;
+    }
+
+    const editedTags = tagging.taggingMedia?.media.id === media.id ? tagging.taggingMedia : undefined;
+
+    return (
+        <ThemeProvider theme={aboveLightbox}>
+            <IconButton
+                ref={setTagIcon}
+                aria-label="Tag this photo"
+                size="large"
+                onClick={() => taggingHandlers.openMediaTags(media)}
+                sx={{color: 'rgba(255,255,255,0.85)', filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.6))', p: 1}}
+            >
+                {media.tags.length > 0 ? <LocalOfferIcon sx={{fontSize: '1.8rem'}}/> : <LocalOfferOutlinedIcon sx={{fontSize: '1.8rem'}}/>}
+            </IconButton>
+            <Box component="span" {...stopNavigationEventsPropagation()}>
+                {editedTags && (
+                    <MediaTagEditor
+                        taggingMedia={editedTags}
+                        anchorEl={tagIcon}
+                        onClose={taggingHandlers.closeMediaTags}
+                        onSearchChange={taggingHandlers.changeMediaTagSearch}
+                        onSelect={taggingHandlers.toggleMediaTag}
+                        onSubmit={taggingHandlers.submitMediaTagSearch}
+                    />
+                )}
+                <Snackbar
+                    open={Boolean(tagging.failure)}
+                    autoHideDuration={6000}
+                    anchorOrigin={{vertical: 'bottom', horizontal: 'center'}}
+                    onClose={(_, reason) => reason !== 'clickaway' && taggingHandlers.dismissTaggingFailure()}
+                >
+                    <Alert severity="error" variant="filled" onClose={taggingHandlers.dismissTaggingFailure}>
+                        {tagging.failure}
+                    </Alert>
+                </Snackbar>
+            </Box>
+        </ThemeProvider>
+    );
+}
 
 function FavoriteButton({medias, onSetFavorite}: Pick<FullScreenMediaViewerProps, 'medias' | 'onSetFavorite'>) {
     const {currentIndex} = useLightboxState();
@@ -77,13 +143,16 @@ function FavoriteButton({medias, onSetFavorite}: Pick<FullScreenMediaViewerProps
     );
 }
 
-export function FullScreenMediaViewer({medias, displayedIndex, slideshow, onClose, onNavigate, onSetFavorite}: FullScreenMediaViewerProps) {
+export function FullScreenMediaViewer({medias, displayedIndex, slideshow, tagging, taggingHandlers, onClose, onNavigate, onSetFavorite}: FullScreenMediaViewerProps) {
+    const [index, setIndex] = useState(displayedIndex);
+    const slides = useMemo(() => medias.map(toSlide), [medias]);
+
     return (
         <Lightbox
             open
             close={onClose}
-            index={displayedIndex}
-            slides={medias.map(toSlide)}
+            index={index}
+            slides={slides}
             plugins={[Counter, Download, Slideshow, Video, Zoom]}
             counter={{separator: 'of'}}
             carousel={{finite: true, padding: 0}}
@@ -91,6 +160,7 @@ export function FullScreenMediaViewer({medias, displayedIndex, slideshow, onClos
             slideshow={{autoplay: slideshow}}
             toolbar={{
                 buttons: [
+                    ...(tagging.taggingMode !== 'disabled' ? [<TagButton key="tag" medias={medias} tagging={tagging} taggingHandlers={taggingHandlers}/>] : []),
                     <FavoriteButton key="favorite" medias={medias} onSetFavorite={onSetFavorite}/>,
                     'download',
                     'slideshow',
@@ -98,10 +168,14 @@ export function FullScreenMediaViewer({medias, displayedIndex, slideshow, onClos
                 ],
             }}
             on={{
-                view: ({index}) => {
-                    const media = medias[index];
-                    if (media && index !== displayedIndex) {
+                view: ({index: viewedIndex}) => {
+                    const media = medias[viewedIndex];
+                    if (media && viewedIndex !== index) {
+                        setIndex(viewedIndex);
                         onNavigate(media.id);
+                        if (tagging.taggingMedia) {
+                            taggingHandlers.closeMediaTags();
+                        }
                     }
                 },
             }}

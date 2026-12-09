@@ -9,6 +9,7 @@ export const mediaTagAdded = createAction<CatalogViewerState, MediaTagPayload>(
         medias: updateMediaTags(current, owner, mediaId, tags => addTag(tags, tag)),
         tagging: {
             ...current.tagging,
+            ownerTags: current.tagging.ownerTags && addTag(current.tagging.ownerTags, tag),
             recentTags: withRecentTag(current.tagging.recentTags, tag),
             mediaTagInfo: clearMediaTagSearch(current, mediaId),
         },
