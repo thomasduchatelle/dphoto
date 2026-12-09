@@ -12,7 +12,7 @@ export const taggingModeEntered = createAction<CatalogViewerState, TaggingModeEn
         tagging: {
             ...current.tagging,
             ownerTags: ownerTags ?? current.tagging.ownerTags,
-            taggingMode: {search: ""},
+            taggingMode: {},
         },
     })
 );

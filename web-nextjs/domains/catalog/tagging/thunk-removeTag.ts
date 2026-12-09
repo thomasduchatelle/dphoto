@@ -1,9 +1,7 @@
 import {ThunkDeclaration} from "@/libs/dthunks";
-import {CatalogViewerState, Media} from "../language";
+import {CatalogViewerState} from "../language";
 import {CatalogDispatch} from "../common/catalog-dispatch";
-import {setMediaTagThunk, TagMediaPort} from "./thunk-setMediaTag";
-
-export type TaggableMedia = Pick<Media, 'albumId' | 'id'>;
+import {setMediaTagThunk, TaggableMedia, TagMediaPort} from "./thunk-setMediaTag";
 
 export const removeTagDeclaration: ThunkDeclaration<
     CatalogViewerState,

@@ -2,7 +2,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import {useMemo} from "react";
+import {useCallback, useMemo} from "react";
 import {useRouter} from "next/navigation";
 import {useThunks} from "@/libs/dthunks/react";
 import {ThunkDeclaration} from "@/libs/dthunks";
@@ -49,15 +49,16 @@ export function useSessionAwareThunks<
 } {
     const router = useRouter();
     const callbacks = useThunks(declarations, factoryArgs, state);
+    const onSessionExpired = useCallback(() => {
+        router.push(SESSION_EXPIRED_PATH);
+    }, [router]);
 
-    return useMemo(() => {
-        const onSessionExpired = () => {
-            router.push(SESSION_EXPIRED_PATH);
-        };
-        const wrapped = {} as typeof callbacks;
-        for (const key in callbacks) {
-            wrapped[key] = wrapCallback(callbacks[key], onSessionExpired);
-        }
-        return wrapped;
-    }, [callbacks, router]);
+    const wrapped = {} as typeof callbacks;
+    for (const key in callbacks) {
+        const callback = callbacks[key];
+        // eslint-disable-next-line react-hooks/rules-of-hooks
+        wrapped[key] = useMemo(() => wrapCallback(callback, onSessionExpired), [callback, onSessionExpired]);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    return useMemo(() => wrapped, Object.values(wrapped));
 }

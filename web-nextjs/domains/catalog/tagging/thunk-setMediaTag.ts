@@ -1,4 +1,4 @@
-import {MediaId, Owner} from "../language";
+import {Media, MediaId, Owner} from "../language";
 import {MediaTagAdded, mediaTagAdded} from "./action-mediaTagAdded";
 import {MediaTagRemoved, mediaTagRemoved} from "./action-mediaTagRemoved";
 import {MediaTagSaveFailed, mediaTagSaveFailed} from "./action-mediaTagSaveFailed";
@@ -12,6 +12,9 @@ export interface RemoveTagPort {
 }
 
 export type TagMediaPort = AddTagPort & RemoveTagPort;
+
+export type TaggableMedia = Pick<Media, 'albumId' | 'id'>;
+export type TaggedMedia = TaggableMedia & Pick<Media, 'tags'>;
 
 export interface MediaRef {
     owner: Owner

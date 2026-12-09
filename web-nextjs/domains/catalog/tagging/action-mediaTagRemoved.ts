@@ -1,6 +1,6 @@
 import {createAction} from "@/libs/daction";
 import {CatalogViewerState, withRecentTag} from "../language";
-import {clearMediaTagSearch, MediaTagPayload, removeTag, updateMediaTags} from "./utils-updateMediaTags";
+import {MediaTagPayload, removeTag, updateMediaTags} from "./utils-updateMediaTags";
 
 export const mediaTagRemoved = createAction<CatalogViewerState, MediaTagPayload>(
     "mediaTagRemoved",
@@ -10,7 +10,6 @@ export const mediaTagRemoved = createAction<CatalogViewerState, MediaTagPayload>
         tagging: {
             ...current.tagging,
             recentTags: withRecentTag(current.tagging.recentTags, tag),
-            mediaTagInfo: clearMediaTagSearch(current, mediaId),
         },
     })
 );

@@ -196,9 +196,8 @@ export function MediaThumbnail({media, onSetFavorite, tagging, taggingHandlers}:
                     taggingMedia={editedTags}
                     anchorEl={tagIcon}
                     onClose={taggingHandlers.closeMediaTags}
-                    onSearchChange={taggingHandlers.changeMediaTagSearch}
-                    onSelect={taggingHandlers.toggleMediaTag}
-                    onSubmit={taggingHandlers.submitMediaTagSearch}
+                    onToggleTag={taggingHandlers.toggleMediaTag}
+                    onAddTag={taggingHandlers.addMediaTag}
                 />
             )}
         </>

@@ -1,6 +1,6 @@
 import type {Media, MediaId} from "./catalog-state";
 
-export const MAX_RECOMMENDED_TAGS = 10;
+export const MAX_RECOMMENDED_TAGS = 15;
 export const MIN_SUGGESTED_TAGS_FOR_A_MEDIA = 3;
 export const MAX_RECENT_TAGS = 10;
 
@@ -13,15 +13,11 @@ export interface TaggingState {
 }
 
 export interface TaggingModeState {
-    search: string
-    error?: string
     activeTag?: string // activeTag is toggled on the medias clicked in tagging mode
 }
 
 export interface MediaTagInfo {
     mediaId: MediaId
-    search: string
-    error?: string
 }
 
 export type TaggingMode = 'disabled' | 'available' | 'active';
@@ -31,16 +27,19 @@ export interface RecommendedTag {
     enabled: boolean // enabled is true for the active tag in tagging mode, and for the tags of the media
 }
 
-export interface TagSearch {
-    search: string
-    error?: string
+export interface TagCandidates {
+    tags: RecommendedTag[] // tags are the enabled tags first, then the recently used tags, then the other tags of the owner
+    maxRecommendations: number // maxRecommendations leaves room for all the enabled tags and a few suggestions
+}
+
+export interface TagSearchResult {
     completion?: string // completion is the first matching recommendation which is not enabled, picked with Tab
     recommendations: RecommendedTag[]
 }
 
-export type TaggingModeBar = TagSearch;
+export type TaggingModeBar = TagCandidates;
 
-export interface TaggingMedia extends TagSearch {
+export interface TaggingMedia extends TagCandidates {
     media: Media
 }
 
@@ -70,6 +69,15 @@ export function parseTag(raw: string): ParsedTag {
     }
 
     return {tag};
+}
+
+export function searchTags({tags, maxRecommendations}: TagCandidates, search: string): TagSearchResult {
+    const filter = normaliseTag(search);
+    const matching = tags.filter(({tag}) => tag.includes(filter));
+    return {
+        completion: filter ? matching.find(({enabled}) => !enabled)?.tag : undefined,
+        recommendations: matching.slice(0, maxRecommendations),
+    };
 }
 
 export function withRecentTag(recentTags: string[], tag: string): string[] {

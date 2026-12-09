@@ -1,4 +1,55 @@
-import {parseTag, withRecentTag} from "./tags";
+import {parseTag, RecommendedTag, searchTags, TagCandidates, TagSearchResult, withRecentTag} from "./tags";
+
+describe("searchTags", () => {
+    const enabled = (...tags: string[]): RecommendedTag[] => tags.map(tag => ({tag, enabled: true}));
+    const disabled = (...tags: string[]): RecommendedTag[] => tags.map(tag => ({tag, enabled: false}));
+    const ownerTags = [
+        "activity:hike", "activity:ski", "event:birthday", "event:christmas", "people:han", "people:leia",
+        "people:luke", "people:yoda", "place:beach", "place:home", "place:mountain", "place:sea",
+    ];
+    const lukeActive: TagCandidates = {tags: [...enabled("people:luke"), ...disabled(...ownerTags.filter(tag => tag !== "people:luke"))], maxRecommendations: 10};
+
+    it.each<{ name: string, candidates: TagCandidates, search: string, want: TagSearchResult }>([
+        {
+            name: "recommends the first candidates, without completion, when nothing is searched",
+            candidates: {tags: disabled(...ownerTags), maxRecommendations: 10},
+            search: "",
+            want: {recommendations: disabled(...ownerTags.slice(0, 10))},
+        },
+        {
+            name: "recommends the candidates containing the normalised search, and completes with the first one",
+            candidates: lukeActive,
+            search: " Place",
+            want: {completion: "place:beach", recommendations: disabled("place:beach", "place:home", "place:mountain", "place:sea")},
+        },
+        {
+            name: "keeps the enabled candidates first, and completes with the first one which is not enabled",
+            candidates: lukeActive,
+            search: "people",
+            want: {completion: "people:han", recommendations: [...enabled("people:luke"), ...disabled("people:han", "people:leia", "people:yoda")]},
+        },
+        {
+            name: "does not complete a search matching no candidate",
+            candidates: lukeActive,
+            search: "zzz",
+            want: {recommendations: []},
+        },
+        {
+            name: "does not complete a search matching only enabled candidates",
+            candidates: lukeActive,
+            search: "luke",
+            want: {recommendations: enabled("people:luke")},
+        },
+        {
+            name: "recommends at most the maximum number of candidates matching the search",
+            candidates: {tags: disabled(...ownerTags), maxRecommendations: 10},
+            search: ":",
+            want: {completion: "activity:hike", recommendations: disabled(...ownerTags.slice(0, 10))},
+        },
+    ])("$name", ({candidates, search, want}) => {
+        expect(searchTags(candidates, search)).toEqual(want);
+    });
+});
 
 describe("parseTag", () => {
     const namespaceError = "A tag must be in the form namespace:value (e.g. people:luke)";

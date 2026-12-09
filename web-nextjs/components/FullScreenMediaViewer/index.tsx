@@ -109,9 +109,8 @@ function TagButton({medias, tagging, taggingHandlers}: TagButtonProps) {
                         taggingMedia={editedTags}
                         anchorEl={tagIcon}
                         onClose={taggingHandlers.closeMediaTags}
-                        onSearchChange={taggingHandlers.changeMediaTagSearch}
-                        onSelect={taggingHandlers.toggleMediaTag}
-                        onSubmit={taggingHandlers.submitMediaTagSearch}
+                        onToggleTag={taggingHandlers.toggleMediaTag}
+                        onAddTag={taggingHandlers.addMediaTag}
                     />
                 )}
                 <Snackbar

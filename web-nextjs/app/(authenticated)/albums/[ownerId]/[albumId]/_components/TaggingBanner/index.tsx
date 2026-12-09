@@ -1,6 +1,7 @@
 'use client';
 
-import {Box, Button, Paper, Typography} from '@mui/material';
+import {Box, IconButton, Paper, Tooltip} from '@mui/material';
+import CloseIcon from '@mui/icons-material/Close';
 import {TaggingModeBar} from '@/domains/catalog/language';
 import type {TaggingHandlers} from '@/domains/catalog/thunks';
 import {TagSearch} from '@/components/TagSearch';
@@ -28,23 +29,20 @@ export function TaggingBanner({taggingModeBar, taggingHandlers}: TaggingBannerPr
             <Box sx={{display: 'flex', alignItems: 'flex-start', gap: 1}}>
                 <Box sx={{flex: 1, minWidth: 0}}>
                     <TagSearch
-                        tagSearch={taggingModeBar}
+                        candidates={taggingModeBar}
                         layout="bar"
                         placeholder="Pick or create a tag…"
+                        hint="Pick a tag, then click photos to toggle it"
                         autoFocus
-                        onSearchChange={taggingHandlers.changeTaggingModeSearch}
                         onSelect={taggingHandlers.activateTag}
-                        onSubmit={taggingHandlers.submitTaggingModeSearch}
+                        onSubmit={taggingHandlers.activateTag}
                     />
                 </Box>
-                <Box sx={{display: 'flex', alignItems: 'center', gap: 1, flexShrink: 0, pt: 0.5}}>
-                    <Typography variant="body2" sx={{opacity: 0.7}}>
-                        Pick a tag, then click photos to toggle it
-                    </Typography>
-                    <Button size="small" variant="text" color="secondary" onClick={taggingHandlers.exitTaggingMode}>
-                        Exit (Esc)
-                    </Button>
-                </Box>
+                <Tooltip title="Exit (Esc)">
+                    <IconButton aria-label="Exit tagging mode" size="small" onClick={taggingHandlers.exitTaggingMode}>
+                        <CloseIcon fontSize="small"/>
+                    </IconButton>
+                </Tooltip>
             </Box>
         </Paper>
     );
