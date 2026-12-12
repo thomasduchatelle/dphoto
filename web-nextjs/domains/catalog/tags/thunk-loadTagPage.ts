@@ -19,7 +19,7 @@ export async function loadTagPageThunk(
             port.searchMediasByTag(tag),
             port.listTags().catch(error => {
                 console.warn("failed to load the tags of the user, only the favorites are offered", error);
-                return [];
+                return undefined;
             }),
         ]);
         dispatch(tagPageLoaded({selectedTag: tag, ownerTags, medias}));

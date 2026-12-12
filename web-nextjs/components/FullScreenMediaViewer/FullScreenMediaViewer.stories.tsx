@@ -18,6 +18,7 @@ const sampleMedias: Media[] = [
         contentPath: '/thumbnails/clair-obscur-1.jpg',
         thumbnailUrl: '/thumbnails/clair-obscur-1.jpg',
         source: '',
+        owned: true,
         tags: [],
         favorited: false,
         favoritedBy: [],
@@ -31,6 +32,7 @@ const sampleMedias: Media[] = [
         contentPath: '/thumbnails/clair-obscur-2.jpg',
         thumbnailUrl: '/thumbnails/clair-obscur-2.jpg',
         source: '',
+        owned: true,
         tags: [],
         favorited: false,
         favoritedBy: [],
@@ -44,6 +46,7 @@ const sampleMedias: Media[] = [
         contentPath: '/thumbnails/clair-obscur-3.jpg',
         thumbnailUrl: '/thumbnails/clair-obscur-3.jpg',
         source: '',
+        owned: true,
         tags: [],
         favorited: false,
         favoritedBy: [],
@@ -90,6 +93,12 @@ export const Default: Story = {};
 export const NotOwner: Story = {
     args: {
         tagging: {taggingMode: 'disabled'},
+    },
+};
+
+export const MediaOfAnotherOwner: Story = {
+    args: {
+        medias: sampleMedias.map(media => ({...media, owned: false})),
     },
 };
 
@@ -166,6 +175,7 @@ export const WithVideo: Story = {
                 contentPath: '/videos/clair-obscur.mp4',
                 thumbnailUrl: '/video-placeholder.png',
                 source: '',
+                owned: true,
                 tags: [],
                 favorited: false,
                 favoritedBy: [],
@@ -188,6 +198,7 @@ export const BrokenImage: Story = {
                 contentPath: '/thumbnails/this-media-does-not-exist.jpg',
                 thumbnailUrl: '/thumbnails/this-media-does-not-exist.jpg',
                 source: '',
+                owned: true,
                 tags: [],
                 favorited: false,
                 favoritedBy: [],

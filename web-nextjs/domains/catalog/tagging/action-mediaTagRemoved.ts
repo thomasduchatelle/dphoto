@@ -1,10 +1,10 @@
-import {createAction} from "@/libs/daction";
-import {CatalogViewerState, withRecentTag} from "../language";
+import {createGenericAction} from "@/libs/daction";
+import {TaggableMediasState, withRecentTag} from "../language";
 import {MediaTagPayload, removeTag, updateMediaTags} from "./utils-updateMediaTags";
 
-export const mediaTagRemoved = createAction<CatalogViewerState, MediaTagPayload>(
+export const mediaTagRemoved = createGenericAction<TaggableMediasState, MediaTagPayload>(
     "mediaTagRemoved",
-    (current: CatalogViewerState, {owner, mediaId, tag}: MediaTagPayload): CatalogViewerState => ({
+    (current, {owner, mediaId, tag}) => ({
         ...current,
         medias: updateMediaTags(current, owner, mediaId, tags => removeTag(tags, tag)),
         tagging: {
@@ -13,5 +13,3 @@ export const mediaTagRemoved = createAction<CatalogViewerState, MediaTagPayload>
         },
     })
 );
-
-export type MediaTagRemoved = ReturnType<typeof mediaTagRemoved>;

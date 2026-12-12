@@ -1,13 +1,9 @@
 import {ThunkDeclaration} from "@/libs/dthunks";
-import {CatalogViewerState} from "../language";
-import {CatalogDispatch} from "../common/catalog-dispatch";
-import {MediaTagAdded} from "./action-mediaTagAdded";
-import {MediaTagRemoved} from "./action-mediaTagRemoved";
-import {MediaTagSaveFailed} from "./action-mediaTagSaveFailed";
-import {setMediaTagThunk, TaggedMedia, TagMediaPort} from "./thunk-setMediaTag";
+import {TaggableMediasState} from "../language";
+import {MediaTagAction, setMediaTagThunk, TaggedMedia, TagMediaPort} from "./thunk-setMediaTag";
 
-export async function addMediaTagThunk(
-    dispatch: (action: MediaTagAdded | MediaTagRemoved | MediaTagSaveFailed) => void,
+export async function addMediaTagThunk<TState extends TaggableMediasState>(
+    dispatch: (action: MediaTagAction<TState>) => void,
     port: TagMediaPort,
     media: TaggedMedia,
     tag: string,
@@ -17,12 +13,12 @@ export async function addMediaTagThunk(
     }
 }
 
-export const addMediaTagDeclaration: ThunkDeclaration<
-    CatalogViewerState,
+export const addMediaTagDeclaration = <TState extends TaggableMediasState>(): ThunkDeclaration<
+    TState,
     Record<string, never>,
     (media: TaggedMedia, tag: string) => Promise<void>,
-    CatalogDispatch & { adapter: TagMediaPort }
-> = {
+    { dispatch: (action: MediaTagAction<TState>) => void, adapter: TagMediaPort }
+> => ({
     selector: () => ({}),
-    factory: ({dispatch, adapter}) => addMediaTagThunk.bind(null, dispatch, adapter),
-};
+    factory: ({dispatch, adapter}) => (media, tag) => addMediaTagThunk(dispatch, adapter, media, tag),
+});

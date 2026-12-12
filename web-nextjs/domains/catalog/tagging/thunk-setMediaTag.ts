@@ -1,7 +1,9 @@
-import {Media, MediaId, Owner} from "../language";
-import {MediaTagAdded, mediaTagAdded} from "./action-mediaTagAdded";
-import {MediaTagRemoved, mediaTagRemoved} from "./action-mediaTagRemoved";
-import {MediaTagSaveFailed, mediaTagSaveFailed} from "./action-mediaTagSaveFailed";
+import {Action} from "@/libs/daction";
+import {Media, MediaId, Owner, TaggableMediasState} from "../language";
+import {mediaTagAdded} from "./action-mediaTagAdded";
+import {mediaTagRemoved} from "./action-mediaTagRemoved";
+import {mediaTagSaveFailed, MediaTagSaveFailedPayload} from "./action-mediaTagSaveFailed";
+import {MediaTagPayload} from "./utils-updateMediaTags";
 
 export interface AddTagPort {
     addTag(owner: Owner, mediaId: MediaId, tag: string): Promise<void>;
@@ -16,19 +18,21 @@ export type TagMediaPort = AddTagPort & RemoveTagPort;
 export type TaggableMedia = Pick<Media, 'albumId' | 'id'>;
 export type TaggedMedia = TaggableMedia & Pick<Media, 'tags'>;
 
+export type MediaTagAction<TState extends TaggableMediasState> = Action<TState, MediaTagPayload> | Action<TState, MediaTagSaveFailedPayload>;
+
 export interface MediaRef {
     owner: Owner
     mediaId: MediaId
 }
 
-export async function setMediaTagThunk(
-    dispatch: (action: MediaTagAdded | MediaTagRemoved | MediaTagSaveFailed) => void,
+export async function setMediaTagThunk<TState extends TaggableMediasState>(
+    dispatch: (action: MediaTagAction<TState>) => void,
     port: TagMediaPort,
     {owner, mediaId}: MediaRef,
     tag: string,
     tagged: boolean,
 ): Promise<void> {
-    dispatch(tagged ? mediaTagAdded({owner, mediaId, tag}) : mediaTagRemoved({owner, mediaId, tag}));
+    dispatch(tagged ? mediaTagAdded<TState>({owner, mediaId, tag}) : mediaTagRemoved<TState>({owner, mediaId, tag}));
 
     try {
         if (tagged) {
@@ -37,6 +41,6 @@ export async function setMediaTagThunk(
             await port.removeTag(owner, mediaId, tag);
         }
     } catch {
-        dispatch(mediaTagSaveFailed({owner, mediaId, tag, tagged}));
+        dispatch(mediaTagSaveFailed<TState>({owner, mediaId, tag, tagged}));
     }
 }

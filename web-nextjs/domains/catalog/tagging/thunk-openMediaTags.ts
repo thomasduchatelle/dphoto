@@ -1,30 +1,32 @@
+import {Action} from "@/libs/daction";
 import {ThunkDeclaration} from "@/libs/dthunks";
-import {CatalogViewerState, Media} from "../language";
-import {CatalogDispatch} from "../common/catalog-dispatch";
+import {Media, TaggableMediasState} from "../language";
 import {ListTagsPort} from "../common/port-listTags";
-import {MediaTagsOpened, mediaTagsOpened} from "./action-mediaTagsOpened";
-import {OwnerTagsLoadFailed, ownerTagsLoadFailed} from "./action-ownerTagsLoadFailed";
+import {mediaTagsOpened, MediaTagsOpenedPayload} from "./action-mediaTagsOpened";
+import {ownerTagsLoadFailed} from "./action-ownerTagsLoadFailed";
 
-export async function openMediaTagsThunk(
-    dispatch: (action: MediaTagsOpened | OwnerTagsLoadFailed) => void,
+type OpenMediaTagsAction<TState extends TaggableMediasState> = Action<TState, MediaTagsOpenedPayload> | Action<TState, void>;
+
+export async function openMediaTagsThunk<TState extends TaggableMediasState>(
+    dispatch: (action: OpenMediaTagsAction<TState>) => void,
     port: ListTagsPort,
     ownerTagsLoaded: boolean,
     {id: mediaId}: Pick<Media, 'id'>,
 ): Promise<void> {
     try {
-        dispatch(mediaTagsOpened({mediaId, ownerTags: ownerTagsLoaded ? undefined : await port.listTags()}));
+        dispatch(mediaTagsOpened<TState>({mediaId, ownerTags: ownerTagsLoaded ? undefined : await port.listTags()}));
     } catch (error) {
         console.warn("failed to load the tags of the owner", error);
-        dispatch(ownerTagsLoadFailed());
+        dispatch(ownerTagsLoadFailed<TState>());
     }
 }
 
-export const openMediaTagsDeclaration: ThunkDeclaration<
-    CatalogViewerState,
+export const openMediaTagsDeclaration = <TState extends TaggableMediasState>(): ThunkDeclaration<
+    TState,
     { ownerTagsLoaded: boolean },
     (media: Pick<Media, 'id'>) => Promise<void>,
-    CatalogDispatch & { adapter: ListTagsPort }
-> = {
-    selector: ({tagging}: CatalogViewerState) => ({ownerTagsLoaded: tagging.ownerTags !== undefined}),
-    factory: ({dispatch, adapter, partialState: {ownerTagsLoaded}}) => openMediaTagsThunk.bind(null, dispatch, adapter, ownerTagsLoaded),
-};
+    { dispatch: (action: OpenMediaTagsAction<TState>) => void, adapter: ListTagsPort }
+> => ({
+    selector: ({tagging}: TState) => ({ownerTagsLoaded: tagging.ownerTags !== undefined}),
+    factory: ({dispatch, adapter, partialState: {ownerTagsLoaded}}) => (media) => openMediaTagsThunk(dispatch, adapter, ownerTagsLoaded, media),
+});

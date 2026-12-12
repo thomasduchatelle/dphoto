@@ -1,16 +1,16 @@
 import {
-    CatalogViewerState,
     MAX_RECOMMENDED_TAGS,
     MIN_SUGGESTED_TAGS_FOR_A_MEDIA,
     parseTag,
     TagCandidates,
+    TaggableMediasState,
     TaggingSelection,
     TaggingState,
 } from "../language";
 import {selectTaggedMedia} from "./selector-taggedMedia";
 
-export const selectTagging = (state: CatalogViewerState, displayedAlbumIsOwned: boolean): TaggingSelection => {
-    if (!displayedAlbumIsOwned) {
+export const selectTagging = (state: TaggableMediasState, taggingAvailable: boolean): TaggingSelection => {
+    if (!taggingAvailable) {
         return {taggingMode: 'disabled'};
     }
 

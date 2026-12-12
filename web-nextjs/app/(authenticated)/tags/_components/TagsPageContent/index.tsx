@@ -7,13 +7,18 @@ import StarOutlineIcon from '@mui/icons-material/StarOutline';
 import {Media, MediaId} from '@/domains/catalog/language';
 import {FullScreenMediaViewerSelection} from '@/domains/catalog/navigation/selector-fullScreenMediaViewer';
 import {tagPageReducer, TagPageSelection, tagPageSelector, tagPageThunks, TagPageState} from '@/domains/catalog/tags';
+import type {TaggingHandlers} from '@/domains/catalog/thunks';
 import {newClientAdapterFactory} from '@/domains/catalog/adapters/client-adapter-factory';
 import {useSessionAwareThunks} from '@/libs/security/client';
 import {MediaGrid} from '@/components/MediaGrid';
 import {FullScreenMediaViewer} from '@/components/FullScreenMediaViewer';
 import {PageMessage} from '@/components/PageMessage';
+import {TaggingBanner} from '@/components/TaggingBanner';
+import {TaggingFailureSnackbar} from '@/components/TaggingFailureSnackbar';
+import {TaggingModeButton} from '@/components/TaggingModeButton';
 import {TagSwitcher} from './TagSwitcher';
 import {useMediaViewer} from '../../../_components/useMediaViewer';
+import {useTaggingShortcuts} from '../../../_components/useTaggingShortcuts';
 
 export interface TagsPageContentProps {
     initialState: TagPageState;
@@ -25,6 +30,7 @@ export function TagsPageContent({initialState}: TagsPageContentProps) {
     const thunks = useSessionAwareThunks(tagPageThunks, {dispatch, adapter}, state);
     const selection = tagPageSelector(state);
     const {viewer, openMedia, closeMedia, showMedia} = useMediaViewer(selection.medias);
+    useTaggingShortcuts(selection.tagging, thunks.toggleTaggingMode, thunks.exitTaggingMode);
 
     return (
         <TagsPageContentView
@@ -34,6 +40,7 @@ export function TagsPageContent({initialState}: TagsPageContentProps) {
             onCloseMedia={closeMedia}
             onShowMedia={showMedia}
             onSetFavorite={thunks.setFavorite}
+            taggingHandlers={thunks}
         />
     );
 }
@@ -44,11 +51,25 @@ export interface TagsPageContentViewProps extends TagPageSelection {
     onCloseMedia: () => void;
     onShowMedia: (mediaId: MediaId) => void;
     onSetFavorite: (media: Media, favorite: boolean) => void;
+    taggingHandlers: TaggingHandlers;
 }
 
-export function TagsPageContentView({favorites, selectedTag, tagGroups, medias, viewer, onOpenMedia, onCloseMedia, onShowMedia, onSetFavorite}: TagsPageContentViewProps) {
+export function TagsPageContentView({
+                                        favorites,
+                                        selectedTag,
+                                        tagGroups,
+                                        medias,
+                                        tagging,
+                                        viewer,
+                                        onOpenMedia,
+                                        onCloseMedia,
+                                        onShowMedia,
+                                        onSetFavorite,
+                                        taggingHandlers,
+                                    }: TagsPageContentViewProps) {
     const [drawerOpen, setDrawerOpen] = useState(false);
     const hasTags = tagGroups.length > 0;
+    const pageTagging = viewer ? {...tagging, taggingMedia: undefined, failure: undefined} : tagging;
 
     return (
         <Box sx={{display: 'grid', gridTemplateColumns: {xs: '1fr', md: hasTags ? '240px 1fr' : '1fr'}, gap: 4, alignItems: 'start'}}>
@@ -84,6 +105,9 @@ export function TagsPageContentView({favorites, selectedTag, tagGroups, medias, 
                             </>
                         )}
                     </Typography>
+                    <Box sx={{display: {xs: 'none', lg: 'flex'}, flexShrink: 0}}>
+                        <TaggingModeButton taggingMode={tagging.taggingMode} onToggleTaggingMode={taggingHandlers.toggleTaggingMode}/>
+                    </Box>
                     {hasTags && (
                         <Button
                             variant="outlined"
@@ -96,8 +120,18 @@ export function TagsPageContentView({favorites, selectedTag, tagGroups, medias, 
                     )}
                 </Box>
 
+                {tagging.taggingModeBar && (
+                    <TaggingBanner taggingModeBar={tagging.taggingModeBar} taggingHandlers={taggingHandlers}/>
+                )}
+
                 {medias.length > 0 ? (
-                    <MediaGrid medias={medias} onOpen={onOpenMedia} onSetFavorite={onSetFavorite}/>
+                    <MediaGrid
+                        medias={medias}
+                        onOpen={onOpenMedia}
+                        onSetFavorite={onSetFavorite}
+                        tagging={pageTagging}
+                        taggingHandlers={taggingHandlers}
+                    />
                 ) : selectedTag ? (
                     <PageMessage
                         icon={<LocalOfferOutlinedIcon/>}
@@ -125,8 +159,11 @@ export function TagsPageContentView({favorites, selectedTag, tagGroups, medias, 
                     onClose={onCloseMedia}
                     onNavigate={onShowMedia}
                     onSetFavorite={onSetFavorite}
+                    tagging={tagging}
+                    taggingHandlers={taggingHandlers}
                 />
             )}
+            <TaggingFailureSnackbar failure={pageTagging.failure} onDismiss={taggingHandlers.dismissTaggingFailure}/>
         </Box>
     );
 }

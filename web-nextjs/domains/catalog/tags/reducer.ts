@@ -1,4 +1,4 @@
-import {createGenericReducer} from "@/libs/daction";
+import {Action, createGenericReducer} from "@/libs/daction";
 import {TagPageState} from "./language";
 
-export const tagPageReducer = createGenericReducer<TagPageState>();
+export const tagPageReducer: (state: TagPageState, action: Action<TagPageState, any>) => TagPageState = createGenericReducer<TagPageState>();

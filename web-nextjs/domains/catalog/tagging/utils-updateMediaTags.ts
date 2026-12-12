@@ -1,4 +1,4 @@
-import {CatalogViewerState, MediaId, Owner} from "../language";
+import {MediaId, MediaWithinADay, Owner, TaggableMediasState} from "../language";
 
 export interface MediaTagPayload {
     owner: Owner
@@ -6,7 +6,7 @@ export interface MediaTagPayload {
     tag: string
 }
 
-export function updateMediaTags(current: CatalogViewerState, owner: Owner, mediaId: MediaId, update: (tags: string[]) => string[]): CatalogViewerState["medias"] {
+export function updateMediaTags(current: TaggableMediasState, owner: Owner, mediaId: MediaId, update: (tags: string[]) => string[]): MediaWithinADay[] {
     return current.medias.map(day => ({
         ...day,
         medias: day.medias.map(media => media.id === mediaId && media.albumId.owner === owner ? {...media, tags: update(media.tags)} : media),

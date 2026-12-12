@@ -9,7 +9,7 @@ import Video from 'yet-another-react-lightbox/plugins/video';
 import Zoom from 'yet-another-react-lightbox/plugins/zoom';
 import 'yet-another-react-lightbox/styles.css';
 import 'yet-another-react-lightbox/plugins/counter.css';
-import {Alert, Box, IconButton, Snackbar} from '@mui/material';
+import {Box, IconButton} from '@mui/material';
 import {Theme, ThemeProvider} from '@mui/material/styles';
 import LocalOfferIcon from '@mui/icons-material/LocalOffer';
 import LocalOfferOutlinedIcon from '@mui/icons-material/LocalOfferOutlined';
@@ -17,6 +17,7 @@ import {Media, MediaType, TaggingSelection} from '@/domains/catalog/language';
 import type {TaggingHandlers} from '@/domains/catalog/thunks';
 import {FavoriteStar} from '@/components/FavoriteStar';
 import {MediaTagEditor} from '@/components/MediaTagEditor';
+import {TaggingFailureSnackbar} from '@/components/TaggingFailureSnackbar';
 import {mediaUrl} from '@/libs/requests/media-url';
 
 export interface FullScreenMediaViewerProps {
@@ -94,7 +95,7 @@ function TagButton({medias, tagging, taggingHandlers}: TagButtonProps) {
     });
     useEffect(() => () => closeTagsOnExit.current?.(), []);
 
-    if (!media) {
+    if (!media?.owned) {
         return null;
     }
 
@@ -119,16 +120,7 @@ function TagButton({medias, tagging, taggingHandlers}: TagButtonProps) {
                         onAddTag={taggingHandlers.addMediaTag}
                     />
                 )}
-                <Snackbar
-                    open={Boolean(tagging.failure)}
-                    autoHideDuration={6000}
-                    anchorOrigin={{vertical: 'bottom', horizontal: 'center'}}
-                    onClose={(_, reason) => reason !== 'clickaway' && taggingHandlers.dismissTaggingFailure()}
-                >
-                    <Alert severity="error" variant="filled" onClose={taggingHandlers.dismissTaggingFailure} sx={{width: '100%'}}>
-                        {tagging.failure}
-                    </Alert>
-                </Snackbar>
+                <TaggingFailureSnackbar failure={tagging.failure} onDismiss={taggingHandlers.dismissTaggingFailure}/>
             </Box>
         </ThemeProvider>
     );

@@ -1,15 +1,14 @@
 import {ThunkDeclaration} from "@/libs/dthunks";
-import {CatalogViewerState, Media} from "../language";
-import {CatalogDispatch} from "../common/catalog-dispatch";
-import {setMediaTagThunk, TagMediaPort} from "./thunk-setMediaTag";
+import {Media, TaggableMediasState} from "../language";
+import {MediaTagAction, setMediaTagThunk, TagMediaPort} from "./thunk-setMediaTag";
 
-export const toggleActiveTagDeclaration: ThunkDeclaration<
-    CatalogViewerState,
+export const toggleActiveTagDeclaration = <TState extends TaggableMediasState>(): ThunkDeclaration<
+    TState,
     { activeTag: string | undefined },
     (media: Media) => Promise<void>,
-    CatalogDispatch & { adapter: TagMediaPort }
-> = {
-    selector: (state: CatalogViewerState) => ({
+    { dispatch: (action: MediaTagAction<TState>) => void, adapter: TagMediaPort }
+> => ({
+    selector: (state: TState) => ({
         activeTag: state.tagging.taggingMode?.activeTag,
     }),
     factory: ({dispatch, adapter, partialState: {activeTag}}) => {
@@ -19,4 +18,4 @@ export const toggleActiveTagDeclaration: ThunkDeclaration<
             }
         };
     },
-};
+});

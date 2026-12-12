@@ -1,9 +1,9 @@
-import {createAction} from "@/libs/daction";
-import {CatalogViewerState} from "../language";
+import {createGenericAction} from "@/libs/daction";
+import {TaggableMediasState} from "../language";
 
-export const activeTagSelected = createAction<CatalogViewerState, string>(
+export const activeTagSelected = createGenericAction<TaggableMediasState, string>(
     "activeTagSelected",
-    (current: CatalogViewerState, tag: string): CatalogViewerState => {
+    (current, tag) => {
         if (!current.tagging.taggingMode) {
             return current;
         }
@@ -13,5 +13,3 @@ export const activeTagSelected = createAction<CatalogViewerState, string>(
         };
     }
 );
-
-export type ActiveTagSelected = ReturnType<typeof activeTagSelected>;

@@ -1,10 +1,12 @@
 import {describe, expect, it} from "vitest";
 import {Action} from "@/libs/daction";
+import {ThunkDeclaration} from "@/libs/dthunks";
 import {Media, MediaId, Owner} from "../language";
 import {SetFavoritePort} from "../media-favorite";
 import {ListTagsPort} from "../common/port-listTags";
+import {TagMediaPort} from "../tagging";
 import {herselfUser, someMediasByDays, twoAlbums} from "../tests/test-helper-state";
-import {initialTagPageState, TagPageState} from "./language";
+import {initialTagPageState, TagPageDispatch, TagPageState} from "./language";
 import {SearchMediasByTagPort} from "./thunk-loadTagPage";
 import {tagPageSelector} from "./selector-tagPage";
 import {tagPageThunks} from "./thunks";
@@ -22,12 +24,15 @@ const likedMediaOfHerself: Media = {
     id: "liked-2",
     albumId: twoAlbums[1].albumId,
     time: new Date("2025-02-10T08:00:00Z"),
+    owned: false,
     favorited: true,
     favoritedBy: [herselfUser],
 };
 
-class FakeCatalogAdapter implements SearchMediasByTagPort, ListTagsPort, SetFavoritePort {
+class FakeCatalogAdapter implements SearchMediasByTagPort, ListTagsPort, SetFavoritePort, TagMediaPort {
     public unfavorited: Array<{ owner: Owner, mediaId: MediaId }> = [];
+    public tagged: Array<{ owner: Owner, mediaId: MediaId, tag: string }> = [];
+    public listTagsCalls = 0;
 
     constructor(
         private readonly mediasByTag: Map<string, Media[]> = new Map(),
@@ -37,6 +42,7 @@ class FakeCatalogAdapter implements SearchMediasByTagPort, ListTagsPort, SetFavo
     }
 
     listTags(): Promise<string[]> {
+        this.listTagsCalls++;
         return this.tags instanceof Error ? Promise.reject(this.tags) : Promise.resolve(this.tags);
     }
 
@@ -56,18 +62,38 @@ class FakeCatalogAdapter implements SearchMediasByTagPort, ListTagsPort, SetFavo
         this.unfavorited.push({owner, mediaId});
         return Promise.resolve();
     }
+
+    addTag(owner: Owner, mediaId: MediaId, tag: string): Promise<void> {
+        this.tagged.push({owner, mediaId, tag});
+        return Promise.resolve();
+    }
+
+    removeTag(owner: Owner, mediaId: MediaId, tag: string): Promise<void> {
+        this.tagged = this.tagged.filter(t => t.owner !== owner || t.mediaId !== mediaId || t.tag !== tag);
+        return Promise.resolve();
+    }
 }
 
-type TagPageThunk = (dispatch: (action: Action<TagPageState, unknown>) => void) => Promise<void>;
+type TagPageThunk = (dispatch: (action: Action<TagPageState, unknown>) => void, state: TagPageState) => Promise<void>;
 
 async function runThunks(...thunks: TagPageThunk[]): Promise<TagPageState> {
     let state = initialTagPageState();
     for (const thunk of thunks) {
         const dispatched: Action<TagPageState, unknown>[] = [];
-        await thunk(dispatched.push.bind(dispatched));
+        await thunk(dispatched.push.bind(dispatched), state);
         state = dispatched.reduce((current, action) => action.reducer(current, action), state);
     }
     return state;
+}
+
+function thunkOf<P, F extends (...args: never[]) => unknown>(
+    declaration: ThunkDeclaration<TagPageState, P, F, TagPageDispatch & { adapter: FakeCatalogAdapter }>,
+    adapter: FakeCatalogAdapter,
+    ...args: Parameters<F>
+): TagPageThunk {
+    return async (dispatch, state) => {
+        await declaration.factory({dispatch, adapter, partialState: declaration.selector(state)})(...args);
+    };
 }
 
 const loadTagPage = (adapter: FakeCatalogAdapter, tag: string): TagPageThunk =>
@@ -142,6 +168,7 @@ describe("tag page", () => {
                 },
             ],
             medias: [],
+            tagging: {taggingMode: "disabled"},
         });
     });
 
@@ -170,6 +197,7 @@ describe("tag page", () => {
             medias: [
                 {day: new Date(2025, 0, 5), medias: [taggedMedia]},
             ],
+            tagging: {taggingMode: "available"},
         });
     });
 
@@ -225,5 +253,90 @@ describe("tag page", () => {
         expect(tagPageSelector(state).medias).toEqual([
             {day: new Date(2025, 0, 5), medias: [likedMediaOfMyself]},
         ]);
+    });
+});
+
+describe("tagging from the tag page", () => {
+    it("should not offer the tagging when none of the medias belongs to the owner of the user", async () => {
+        const adapter = new FakeCatalogAdapter(new Map([["favorite", [likedMediaOfHerself]]]));
+
+        const state = await runThunks(loadTagPage(adapter, "favorite"));
+
+        expect(tagPageSelector(state).tagging).toEqual({taggingMode: "disabled"});
+    });
+
+    it("should tag a media of the owner with the active tag, offering the tags loaded with the page", async () => {
+        const adapter = new FakeCatalogAdapter(new Map([["favorite", [likedMediaOfHerself, likedMediaOfMyself]]]), undefined, ["people:leia", "people:luke"]);
+
+        const state = await runThunks(
+            loadTagPage(adapter, "favorite"),
+            thunkOf(tagPageThunks.toggleTaggingMode, adapter),
+            thunkOf(tagPageThunks.activateTag, adapter, "people:leia"),
+            thunkOf(tagPageThunks.toggleActiveTag, adapter, likedMediaOfMyself),
+        );
+
+        expect(tagPageSelector(state).medias).toEqual([
+            {day: new Date(2025, 1, 10), medias: [likedMediaOfHerself]},
+            {day: new Date(2025, 0, 5), medias: [{...likedMediaOfMyself, tags: ["people:leia"]}]},
+        ]);
+        expect(tagPageSelector(state).tagging).toEqual({
+            taggingMode: "active",
+            activeTag: "people:leia",
+            taggingModeBar: {
+                tags: [{tag: "people:leia", enabled: true}, {tag: "people:luke", enabled: false}],
+                maxRecommendations: 15,
+            },
+        });
+        expect(adapter.tagged).toEqual([{owner: likedMediaOfMyself.albumId.owner, mediaId: likedMediaOfMyself.id, tag: "people:leia"}]);
+        expect(adapter.listTagsCalls).toEqual(1);
+    });
+
+    it("should offer a new tag in the switcher as soon as it is added to a media", async () => {
+        const adapter = new FakeCatalogAdapter(new Map([["favorite", [likedMediaOfMyself]]]), undefined, ["people:luke"]);
+
+        const state = await runThunks(
+            loadTagPage(adapter, "favorite"),
+            thunkOf(tagPageThunks.openMediaTags, adapter, likedMediaOfMyself),
+            thunkOf(tagPageThunks.addMediaTag, adapter, likedMediaOfMyself, "people:leia"),
+        );
+
+        expect(tagPageSelector(state).tagGroups).toEqual([{
+            namespace: "people",
+            tags: [
+                {tag: "people:luke", value: "luke", href: "/tags?tag=people:luke", selected: false},
+                {tag: "people:leia", value: "leia", href: "/tags?tag=people:leia", selected: false},
+            ],
+        }]);
+    });
+
+    it("should open the tags of the media of the owner when the same media is liked under another owner", async () => {
+        const sameContentOfMyself: Media = {...likedMediaOfMyself, id: likedMediaOfHerself.id, time: likedMediaOfHerself.time, tags: ["people:luke"]};
+        const adapter = new FakeCatalogAdapter(new Map([["favorite", [likedMediaOfHerself, sameContentOfMyself]]]), undefined, ["people:luke"]);
+
+        const state = await runThunks(
+            loadTagPage(adapter, "favorite"),
+            thunkOf(tagPageThunks.openMediaTags, adapter, sameContentOfMyself),
+        );
+
+        expect(tagPageSelector(state).tagging.taggingMedia).toEqual({
+            media: sameContentOfMyself,
+            tags: [{tag: "people:luke", enabled: true}],
+            maxRecommendations: 15,
+        });
+    });
+
+    it("should load the tags of the owner when the tagging mode opens if they could not be loaded with the page", async () => {
+        const adapter = new FakeCatalogAdapter(new Map([["favorite", [likedMediaOfMyself]]]), undefined, new Error("TEST tags unavailable"));
+
+        const state = await runThunks(
+            loadTagPage(adapter, "favorite"),
+            thunkOf(tagPageThunks.toggleTaggingMode, adapter),
+        );
+
+        expect(tagPageSelector(state).tagging).toEqual({
+            taggingMode: "available",
+            failure: "The tags could not be loaded, try again later.",
+        });
+        expect(adapter.listTagsCalls).toEqual(2);
     });
 });

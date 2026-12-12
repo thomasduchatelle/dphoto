@@ -28,7 +28,7 @@ export function MediaThumbnail({media, onOpen, onSetFavorite, tagging, taggingHa
     const downloadUrl = media.contentPath;
     const downloadName = media.contentPath.split('/').pop() || media.id;
     const hasFavorites = media.favorited || media.favoritedBy.length > 0;
-    const canTag = tagging !== undefined && tagging.taggingMode !== 'disabled' && taggingHandlers !== undefined;
+    const canTag = media.owned && tagging !== undefined && tagging.taggingMode !== 'disabled' && taggingHandlers !== undefined;
     const activeTag = tagging?.activeTag;
     const taggingModeActive = tagging?.taggingModeBar !== undefined;
     const taggingMedia = tagging?.taggingMedia;
@@ -55,9 +55,9 @@ export function MediaThumbnail({media, onOpen, onSetFavorite, tagging, taggingHa
                 href={photoUrl(media.albumId, media.id)}
                 prefetch={false}
                 onClick={(e: React.MouseEvent) => {
-                    if (activeTag) {
+                    if (canTag && activeTag) {
                         e.preventDefault();
-                        taggingHandlers?.toggleActiveTag(media);
+                        taggingHandlers.toggleActiveTag(media);
                     } else if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
                         e.preventDefault();
                         onOpen(media);

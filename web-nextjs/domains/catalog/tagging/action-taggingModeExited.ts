@@ -1,12 +1,10 @@
-import {createAction} from "@/libs/daction";
-import {CatalogViewerState} from "../language";
+import {createGenericAction} from "@/libs/daction";
+import {TaggableMediasState} from "../language";
 
-export const taggingModeExited = createAction<CatalogViewerState>(
+export const taggingModeExited = createGenericAction<TaggableMediasState, void>(
     "taggingModeExited",
-    (current: CatalogViewerState): CatalogViewerState => ({
+    (current) => ({
         ...current,
         tagging: {...current.tagging, taggingMode: undefined},
     })
 );
-
-export type TaggingModeExited = ReturnType<typeof taggingModeExited>;
