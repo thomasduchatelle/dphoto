@@ -1,8 +1,7 @@
-import {Album, albumIdEquals, albumIsOwnedByCurrentUser, CatalogViewerState, MediaWithinADay, TaggingSelection} from "../language";
+import {Album, albumIdEquals, albumIsOwnedByCurrentUser, CatalogViewerState, MediaId, MediaWithinADay, TaggingSelection} from "../language";
 import {getDisplayedAlbumId} from "../language/selector-displayedAlbum";
 import {selectTagging} from "../tagging/selector-taggingSelection";
 import {albumRailWindow} from "./album-rail-window";
-import {photoUrl} from "./photo-url";
 
 export interface CatalogViewerPageSelection {
     albumsLoaded: boolean;
@@ -13,7 +12,7 @@ export interface CatalogViewerPageSelection {
     previousAlbum: Album | undefined;
     nextAlbum: Album | undefined;
     medias: MediaWithinADay[];
-    firstMediaHref: string | undefined;
+    firstMediaId: MediaId | undefined;
     mediasLoaded: boolean;
     albumNotFound: boolean;
     error?: Error;
@@ -37,7 +36,7 @@ export function catalogViewerPageSelector(state: CatalogViewerState): CatalogVie
         previousAlbum: displayedIndex >= 0 && displayedIndex < state.allAlbums.length - 1 ? state.allAlbums[displayedIndex + 1] : undefined,
         nextAlbum: displayedIndex > 0 ? state.allAlbums[displayedIndex - 1] : undefined,
         medias: state.medias,
-        firstMediaHref: displayedAlbum && firstMedia ? photoUrl(displayedAlbum.albumId, firstMedia.id, {autoplay: true}) : undefined,
+        firstMediaId: firstMedia?.id,
         mediasLoaded: state.mediasLoaded,
         albumNotFound: state.albumNotFound,
         error: state.error,

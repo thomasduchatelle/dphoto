@@ -6,12 +6,13 @@ import {MediaThumbnail} from './MediaThumbnail';
 
 export interface MediaGridProps {
     medias: MediaWithinADay[];
+    onOpen: (media: Media) => void;
     onSetFavorite: (media: Media, favorite: boolean) => void;
     tagging?: TaggingSelection;
     taggingHandlers?: TaggingHandlers;
 }
 
-export function MediaGrid({medias, onSetFavorite, tagging, taggingHandlers}: MediaGridProps) {
+export function MediaGrid({medias, onOpen, onSetFavorite, tagging, taggingHandlers}: MediaGridProps) {
     return (
         <Box sx={(theme) => ({
             borderTop: '1px solid rgba(255,255,255,0.07)',
@@ -33,6 +34,7 @@ export function MediaGrid({medias, onSetFavorite, tagging, taggingHandlers}: Med
                             <MediaThumbnail
                                 key={`${media.albumId.owner}/${media.id}`}
                                 media={media}
+                                onOpen={onOpen}
                                 onSetFavorite={onSetFavorite}
                                 tagging={tagging}
                                 taggingHandlers={taggingHandlers}

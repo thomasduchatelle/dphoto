@@ -4,6 +4,7 @@ import {TagsPageContentView} from './index';
 import {AppLayoutView} from '@/components/AppLayout';
 import {Media, MediaType, UserDetails} from '@/domains/catalog/language';
 import {mediaUnfavorited} from '@/domains/catalog/media-favorite';
+import {selectFullScreenMediaViewer} from '@/domains/catalog/navigation/selector-fullScreenMediaViewer';
 import {initialTagPageState, tagPageLoaded, tagPageReducer, tagPageSelector, TagPageState} from '@/domains/catalog/tags';
 import {sampleAlbums} from '@/domains/catalog/tests/test-helper-state';
 
@@ -70,6 +71,10 @@ const meta = {
     ],
     args: {
         ...tagPageSelector(loadedState),
+        viewer: undefined,
+        onOpenMedia: fn(),
+        onCloseMedia: fn(),
+        onShowMedia: fn(),
         onSetFavorite: fn(),
     },
 } satisfies Meta<typeof TagsPageContentView>;

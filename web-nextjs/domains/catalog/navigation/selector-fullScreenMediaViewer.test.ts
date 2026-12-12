@@ -1,7 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import {selectFullScreenMediaViewer} from './selector-fullScreenMediaViewer';
-import {loadedStateWithTwoAlbums, someMediasByDays, twoAlbums} from '../tests/test-helper-state';
-import {CatalogViewerState, Media, MediaType} from '../language';
+import {twoAlbums} from '../tests/test-helper-state';
+import {Media, MediaType, MediaWithinADay} from '../language';
 
 const mediaA: Media = {
     id: 'media-a',
@@ -45,42 +45,29 @@ const mediaC: Media = {
     favoritedBy: [],
 };
 
-const stateWithMultipleMedias: CatalogViewerState = {
-    ...loadedStateWithTwoAlbums,
-    medias: [
-        {day: new Date(2025, 0, 5), medias: [mediaA, mediaB]},
-        {day: new Date(2025, 0, 3), medias: [mediaC]},
-    ],
-};
+const mediasByDays: MediaWithinADay[] = [
+    {day: new Date(2025, 0, 5), medias: [mediaA, mediaB]},
+    {day: new Date(2025, 0, 3), medias: [mediaC]},
+];
 
 describe('selectFullScreenMediaViewer', () => {
-    it('returns a flat media list, the displayed index, and the album id when the media is in the album', () => {
-        const result = selectFullScreenMediaViewer(stateWithMultipleMedias, 'media-b');
+    it('returns the medias of all the days, and the index of the opened one', () => {
+        expect(selectFullScreenMediaViewer(mediasByDays, {mediaId: 'media-c', slideshow: false})).toEqual({
+            medias: [mediaA, mediaB, mediaC],
+            displayedIndex: 2,
+            slideshow: false,
+        });
+    });
 
-        expect(result).toEqual({
-            albumId: twoAlbums[0].albumId,
+    it('starts the slideshow on the opened media', () => {
+        expect(selectFullScreenMediaViewer(mediasByDays, {mediaId: 'media-b', slideshow: true})).toEqual({
             medias: [mediaA, mediaB, mediaC],
             displayedIndex: 1,
-            mediaNotFound: false,
-            tagging: {taggingMode: 'available'},
+            slideshow: true,
         });
     });
 
-    it('disables the tagging of the medias of an album owned by someone else', () => {
-        const result = selectFullScreenMediaViewer({...stateWithMultipleMedias, mediasLoadedFromAlbumId: twoAlbums[1].albumId}, 'media-b');
-
-        expect(result.tagging).toEqual({taggingMode: 'disabled'});
-    });
-
-    it('flags the media as not found when the mediaId is not part of the album', () => {
-        const result = selectFullScreenMediaViewer(loadedStateWithTwoAlbums, 'unknown-media');
-
-        expect(result).toEqual({
-            albumId: twoAlbums[0].albumId,
-            medias: someMediasByDays.flatMap(group => group.medias),
-            displayedIndex: -1,
-            mediaNotFound: true,
-            tagging: {taggingMode: 'available'},
-        });
+    it('opens nothing when the media is not in the list', () => {
+        expect(selectFullScreenMediaViewer(mediasByDays, {mediaId: 'unknown-media', slideshow: false})).toBeUndefined();
     });
 });

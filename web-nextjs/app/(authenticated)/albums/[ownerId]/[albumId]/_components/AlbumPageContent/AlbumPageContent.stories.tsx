@@ -5,6 +5,7 @@ import {AlbumPageContentView} from './index';
 import {AppLayoutView} from '@/components/AppLayout';
 import {CatalogViewerState, MediaType, MediaWithinADay, UserDetails} from '@/domains/catalog/language';
 import {catalogViewerPageSelector} from '@/domains/catalog/navigation/selector-catalog-viewer-page';
+import {selectFullScreenMediaViewer} from '@/domains/catalog/navigation/selector-fullScreenMediaViewer';
 import {loadedStateWithTwoAlbums, sampleAlbums, someMediasByDays,} from '@/domains/catalog/tests/test-helper-state';
 
 const astroBot = sampleAlbums[1].albumId;
@@ -228,6 +229,10 @@ const baseState: CatalogViewerState = {
 const baseSelection = catalogViewerPageSelector(baseState);
 
 const actionArgs = {
+    viewer: undefined,
+    onOpenMedia: fn(),
+    onCloseMedia: fn(),
+    onShowMedia: fn(),
     onPlay: fn(),
     onShare: fn(),
     onRename: fn(),
