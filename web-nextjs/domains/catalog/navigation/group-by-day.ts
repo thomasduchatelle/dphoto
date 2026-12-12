@@ -1,24 +1,22 @@
 import {Media, MediaWithinADay} from "../language";
 
-export function groupByDay(medias: Media[], reversed: boolean = false): MediaWithinADay[] {
-    let result: MediaWithinADay[] = []
+export type MediasOrder = "oldest-first" | "newest-first"
 
-    medias.forEach(m => {
-        const beginning = new Date(m.time)
-        beginning.setHours(0, 0, 0, 0)
+export function groupByDay(medias: Media[], order: MediasOrder): MediaWithinADay[] {
+    const direction = order === "oldest-first" ? 1 : -1
 
-        if (result.length > 0 && result[0].day.getTime() === beginning.getTime()) {
-            result[0].medias.push(m)
-        } else {
-            result = [{
-                day: beginning,
-                medias: [m],
-            }, ...result]
-        }
-    })
+    return [...medias]
+        .sort((a, b) => direction * (a.time.getTime() - b.time.getTime()))
+        .reduce((days: MediaWithinADay[], media) => {
+            const day = new Date(media.time)
+            day.setHours(0, 0, 0, 0)
 
-    if (reversed) {
-        result.reverse();
-    }
-    return result
+            const lastDay = days[days.length - 1]
+            if (lastDay?.day.getTime() === day.getTime()) {
+                lastDay.medias.push(media)
+            } else {
+                days.push({day, medias: [media]})
+            }
+            return days
+        }, [])
 }
