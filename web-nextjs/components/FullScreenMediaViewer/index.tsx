@@ -125,7 +125,7 @@ function TagButton({medias, tagging, taggingHandlers}: TagButtonProps) {
                     anchorOrigin={{vertical: 'bottom', horizontal: 'center'}}
                     onClose={(_, reason) => reason !== 'clickaway' && taggingHandlers.dismissTaggingFailure()}
                 >
-                    <Alert severity="error" variant="filled" onClose={taggingHandlers.dismissTaggingFailure}>
+                    <Alert severity="error" variant="filled" onClose={taggingHandlers.dismissTaggingFailure} sx={{width: '100%'}}>
                         {tagging.failure}
                     </Alert>
                 </Snackbar>
