@@ -241,7 +241,7 @@ export class FetchCatalogAdapter implements MasterCatalogAdapter {
                 favorited: media.favorited ?? false,
                 favoritedBy: (media.favoritedBy ?? []).map(email => users.get(email) ?? {name: email, email}),
             };
-        }).sort((a, b) => b.time.getTime() - a.time.getTime())
+        })
     }
 
     public async addTag(owner: string, mediaId: string, tag: string): Promise<void> {

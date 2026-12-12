@@ -26,7 +26,7 @@ export const albumsAndMediasLoaded = createAction<CatalogViewerState, AlbumsAndM
             allAlbums,
             albums: filteredAlbums,
             mediasLoadedFromAlbumId: mediasFromAlbumId,
-            medias: groupByDay(medias, false),
+            medias: groupByDay(medias, "oldest-first"),
             albumsLoaded: true,
             mediasLoaded: true,
             albumFilterOptions,

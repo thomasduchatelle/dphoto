@@ -88,6 +88,18 @@ describe("tag page", () => {
         ]);
     });
 
+    it("should list the liked medias newest first, within a day too, whatever the order they are received", async () => {
+        const likedLaterTheSameDay: Media = {...likedMediaOfMyself, id: "liked-3", time: new Date("2025-01-05T18:00:00Z")};
+        const adapter = new FakeCatalogAdapter(new Map([["favorite", [likedMediaOfMyself, likedMediaOfHerself, likedLaterTheSameDay]]]));
+
+        const state = await runThunks(loadTagPage(adapter, "favorite"));
+
+        expect(tagPageSelector(state).medias).toEqual([
+            {day: new Date(2025, 1, 10), medias: [likedMediaOfHerself]},
+            {day: new Date(2025, 0, 5), medias: [likedLaterTheSameDay, likedMediaOfMyself]},
+        ]);
+    });
+
     it("should list no media when none is liked", async () => {
         const adapter = new FakeCatalogAdapter();
 
