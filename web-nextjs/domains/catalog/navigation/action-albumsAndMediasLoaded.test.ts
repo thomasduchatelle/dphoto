@@ -10,7 +10,6 @@ import {
 
 import {Album, CurrentUserInsight, initialCatalogState} from "../language";
 import {catalogViewerPageSelector} from "./selector-catalog-viewer-page";
-import {groupByDay} from "./group-by-day";
 
 describe("action:albumsAndMediasLoaded", () => {
 
@@ -95,7 +94,7 @@ describe("action:albumsAndMediasLoaded", () => {
             albums: [loadedStateWithTwoAlbums.albums[0], newDirectlyOwnedAlbum],
             railAlbums: [loadedStateWithTwoAlbums.albums[0], newDirectlyOwnedAlbum],
             displayedAlbum: twoAlbums[0],
-            medias: groupByDay(someMediasByDays.flatMap(m => m.medias)),
+            medias: someMediasByDays,
         });
         expect(got.albumFilter).toEqual(directlyOwnedFilter);
     });
