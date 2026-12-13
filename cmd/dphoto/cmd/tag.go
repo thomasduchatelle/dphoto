@@ -1,14 +1,13 @@
 package cmd
 
 import (
-	"bufio"
 	"context"
 	"fmt"
-	"os"
 	"strings"
 
 	"github.com/pkg/errors"
 	"github.com/spf13/cobra"
+	"github.com/thomasduchatelle/dphoto/cmd/dphoto/cmd/ui"
 	"github.com/thomasduchatelle/dphoto/internal/printer"
 	"github.com/thomasduchatelle/dphoto/pkg/catalog"
 	"github.com/thomasduchatelle/dphoto/pkg/ownermodel"
@@ -53,9 +52,8 @@ func countMediasTagged(ctx context.Context, tag catalog.Tag) int {
 }
 
 func confirm(question string) bool {
-	fmt.Printf("%s [y/N] ", question)
-	answer, _ := bufio.NewReader(os.Stdin).ReadString('\n')
-	answer = strings.ToLower(strings.TrimSpace(answer))
+	answer, _ := ui.NewSimpleForm().ReadString(question+" (y/n)", "n")
+	answer = strings.ToLower(answer)
 	return answer == "y" || answer == "yes"
 }
 

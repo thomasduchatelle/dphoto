@@ -34,21 +34,23 @@ The number of medias affected is displayed and must be confirmed before any chan
 		}
 
 		count := countMediasTagged(ctx, from)
-		if count == 0 {
-			printer.Success("No media tagged %s.", aurora.Cyan(from))
-			return
-		}
-		if existing := countMediasTagged(ctx, to); existing > 0 {
-			printer.Info("%s is already carried by %d medias: both tags will be merged.", aurora.Cyan(to), existing)
-		}
-		if !tagRenameArgs.yes && !confirm(fmt.Sprintf("Rename %s to %s on %d medias?", aurora.Cyan(from), aurora.Cyan(to), count)) {
-			printer.Info("Rename cancelled, nothing has been changed.")
-			return
+		if count > 0 {
+			if existing := countMediasTagged(ctx, to); existing > 0 {
+				printer.Info("%s is already carried by %d medias: both tags will be merged.", aurora.Cyan(to), existing)
+			}
+			if !tagRenameArgs.yes && !confirm(fmt.Sprintf("Rename %s to %s on %d medias?", aurora.Cyan(from), aurora.Cyan(to), count)) {
+				printer.Info("Rename cancelled, nothing has been changed.")
+				return
+			}
 		}
 
 		renamed, err := pkgfactory.TagServiceCase(ctx).RenameTag(ctx, ownermodel.Owner(Owner), from, to)
 		printer.FatalWithMessageIfError(err, 1, "%d medias renamed, others failed: run the command again to complete the rename", renamed)
 
+		if renamed == 0 {
+			printer.Success("No media tagged %s.", aurora.Cyan(from))
+			return
+		}
 		printer.Success("%s renamed to %s on %d medias.", aurora.Cyan(from), aurora.Cyan(to), renamed)
 	},
 }

@@ -240,6 +240,14 @@ func TestRepository_RemoveTag(t *testing.T) {
 			wantErr:          assert.NoError,
 		},
 		{
+			name:             "it should delete the index item left behind by an interrupted removal",
+			before:           []map[string]types.AttributeValue{mediaItem(janMedia, peopleLuke.String()), tagSibling(janMedia, peopleLuke, 1), tagSibling(janMedia, tatooine, 3)},
+			args:             args{owner: tagOwner, mediaId: janMedia.Id, tag: tatooine},
+			expectTags:       map[catalog.MediaId][]string{janMedia.Id: {"people:luke"}},
+			expectTagIndexes: []tagIndexItem{tagIndexItemOf(janMedia, peopleLuke, 1)},
+			wantErr:          assert.NoError,
+		},
+		{
 			name:             "it should succeed when the media does not exist",
 			before:           nil,
 			args:             args{owner: tagOwner, mediaId: janMedia.Id, tag: tatooine},
@@ -516,6 +524,50 @@ func TestRepository_FindTaggedMedias(t *testing.T) {
 				slices.SortFunc(media.Tags, func(a, b catalog.Tag) int { return strings.Compare(a.String(), b.String()) })
 			}
 			assert.Equal(t, tt.want, got)
+		})
+	}
+}
+
+func TestRepository_FindMediasIndexedByTag(t *testing.T) {
+	dyn := dynamotestutils.NewTestContext(context.Background(), t)
+
+	type args struct {
+		owner ownermodel.Owner
+		tag   catalog.Tag
+	}
+	tests := []struct {
+		name    string
+		before  []map[string]types.AttributeValue
+		args    args
+		want    []*catalog.MediaWithAlbum
+		wantErr assert.ErrorAssertionFunc
+	}{
+		{
+			name: "it should return every media indexed under the tag, newest first, including the ones no longer carrying it",
+			before: slices.Concat(
+				taggedMediaContent(janMedia, tatooine),
+				[]map[string]types.AttributeValue{mediaItem(julMedia, peopleLuke.String()), tagSibling(julMedia, tatooine, 1)},
+				taggedMediaContent(aprMedia, peopleLuke),
+			),
+			args: args{owner: tagOwner, tag: tatooine},
+			want: []*catalog.MediaWithAlbum{
+				mediaWithAlbum(tagSummer, julMedia, peopleLuke),
+				mediaWithAlbum(tagHolidays, janMedia, tatooine),
+			},
+			wantErr: assert.NoError,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dyn := dyn.Subtest(t)
+			require.NoError(t, dyn.WithDbContent(dyn.Ctx, tt.before))
+			r := &Repository{client: dyn.Client, table: dyn.Table}
+
+			got, err := r.FindMediasIndexedByTag(context.Background(), tt.args.owner, tt.args.tag)
+			if tt.wantErr(t, err) {
+				assert.Equal(t, tt.want, got)
+			}
 		})
 	}
 }

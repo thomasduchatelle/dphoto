@@ -2,6 +2,7 @@ package catalog_test
 
 import (
 	"context"
+	"maps"
 	"slices"
 	"strings"
 	"sync"
@@ -32,13 +33,15 @@ type albumWithMedias struct {
 // It implements every port the production code consumes:
 // catalog.TimelineRepository, catalog.MediaReadRepository, catalog.TransferMediasRepositoryPort,
 // catalog.CountMediasBySelectorsPort, catalog.InsertMediasRepositoryPort, catalog.FindAlbumByOwnerPort,
-// catalog.FavoriteRepository, catalog.TagRepository, catalog.MediaSearchRepository, catalog.RepositoryAdapter.
+// catalog.FavoriteRepository, catalog.TagRepository, catalog.RepositoryAdapter.
 //
-// Tags are guarded by a mutex because TagService updates the medias concurrently.
+// The tag index only holds its stale items, the medias indexed under a tag they no longer carry. Tags are guarded by a
+// mutex because TagService updates the medias concurrently.
 type CatalogInMemory struct {
-	albums    map[catalog.AlbumId]*albumWithMedias
-	favorites map[catalog.MediaId][]usermodel.UserId
-	tagsMutex sync.Mutex
+	albums        map[catalog.AlbumId]*albumWithMedias
+	favorites     map[catalog.MediaId][]usermodel.UserId
+	staleTagIndex map[catalog.Tag][]catalog.MediaId
+	tagsMutex     sync.Mutex
 }
 
 // AlbumSeed is the single seed structure consumed by NewCatalogInMemory: an album with
@@ -65,8 +68,9 @@ func withMedias(albumId catalog.AlbumId, medias ...*catalog.MediaMeta) AlbumSeed
 
 func NewCatalogInMemory(seeds ...AlbumSeed) *CatalogInMemory {
 	store := &CatalogInMemory{
-		albums:    make(map[catalog.AlbumId]*albumWithMedias),
-		favorites: make(map[catalog.MediaId][]usermodel.UserId),
+		albums:        make(map[catalog.AlbumId]*albumWithMedias),
+		favorites:     make(map[catalog.MediaId][]usermodel.UserId),
+		staleTagIndex: make(map[catalog.Tag][]catalog.MediaId),
 	}
 	for _, seed := range seeds {
 		clone := *seed.Album
@@ -286,6 +290,7 @@ func (c *CatalogInMemory) AddTag(_ context.Context, owner ownermodel.Owner, medi
 	if !slices.Contains(media.Tags, tag) {
 		media.Tags = append(slices.Clone(media.Tags), tag)
 	}
+	c.cleanStaleTagIndex(mediaId, tag)
 	return nil
 }
 
@@ -297,6 +302,7 @@ func (c *CatalogInMemory) RemoveTag(_ context.Context, owner ownermodel.Owner, m
 		media.Tags = slices.DeleteFunc(slices.Clone(media.Tags), func(existing catalog.Tag) bool {
 			return existing == tag
 		})
+		c.cleanStaleTagIndex(mediaId, tag)
 	}
 	return nil
 }
@@ -321,14 +327,14 @@ func (c *CatalogInMemory) FindTags(_ context.Context, owner ownermodel.Owner) ([
 	return tags, nil
 }
 
-func (c *CatalogInMemory) FindMediasByTag(_ context.Context, owner ownermodel.Owner, tag catalog.Tag) ([]*catalog.MediaWithAlbum, error) {
+func (c *CatalogInMemory) FindMediasIndexedByTag(_ context.Context, owner ownermodel.Owner, tag catalog.Tag) ([]*catalog.MediaWithAlbum, error) {
 	var medias []*catalog.MediaWithAlbum
 	for id, entry := range c.albums {
 		if id.Owner != owner {
 			continue
 		}
 		for _, media := range entry.Medias {
-			if slices.Contains(media.Tags, tag) {
+			if slices.Contains(media.Tags, tag) || slices.Contains(c.staleTagIndex[tag], media.Id) {
 				medias = append(medias, &catalog.MediaWithAlbum{MediaMeta: *media, AlbumId: id})
 			}
 		}
@@ -336,16 +342,29 @@ func (c *CatalogInMemory) FindMediasByTag(_ context.Context, owner ownermodel.Ow
 	return medias, nil
 }
 
-func (c *CatalogInMemory) FindFavoriteMedias(_ context.Context, userId usermodel.UserId) ([]*catalog.MediaWithAlbum, error) {
-	var medias []*catalog.MediaWithAlbum
-	for id, entry := range c.albums {
-		for _, media := range entry.Medias {
-			if slices.Contains(c.favorites[media.Id], userId) {
-				medias = append(medias, &catalog.MediaWithAlbum{MediaMeta: *c.withFavorites(media), AlbumId: id})
-			}
-		}
+// withStaleTagIndex indexes the medias under the tag without them carrying it, as an interrupted removal leaves them.
+func (c *CatalogInMemory) withStaleTagIndex(tag catalog.Tag, mediaIds ...catalog.MediaId) *CatalogInMemory {
+	c.staleTagIndex[tag] = append(c.staleTagIndex[tag], mediaIds...)
+	return c
+}
+
+func (c *CatalogInMemory) cleanStaleTagIndex(mediaId catalog.MediaId, tag catalog.Tag) {
+	remaining := slices.DeleteFunc(c.staleTagIndex[tag], func(existing catalog.MediaId) bool {
+		return existing == mediaId
+	})
+	if len(remaining) == 0 {
+		delete(c.staleTagIndex, tag)
+	} else {
+		c.staleTagIndex[tag] = remaining
 	}
-	return medias, nil
+}
+
+// StaleTagIndex projects the medias indexed under a tag they no longer carry, nil when there is none.
+func (c *CatalogInMemory) StaleTagIndex() map[catalog.Tag][]catalog.MediaId {
+	if len(c.staleTagIndex) == 0 {
+		return nil
+	}
+	return maps.Clone(c.staleTagIndex)
 }
 
 // TagsByMedia projects the tags of every tagged media as sorted strings so a test can assert the full persisted tag

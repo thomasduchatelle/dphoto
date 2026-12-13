@@ -29,11 +29,7 @@ The number of medias affected is displayed and must be confirmed before any chan
 		tag := parseTagArg(args[0])
 
 		count := countMediasTagged(ctx, tag)
-		if count == 0 {
-			printer.Success("No media tagged %s.", aurora.Cyan(tag))
-			return
-		}
-		if !tagDeleteArgs.yes && !confirm(fmt.Sprintf("Remove %s from %d medias?", aurora.Cyan(tag), count)) {
+		if count > 0 && !tagDeleteArgs.yes && !confirm(fmt.Sprintf("Remove %s from %d medias?", aurora.Cyan(tag), count)) {
 			printer.Info("Deletion cancelled, nothing has been changed.")
 			return
 		}
@@ -41,6 +37,10 @@ The number of medias affected is displayed and must be confirmed before any chan
 		deleted, err := pkgfactory.TagServiceCase(ctx).DeleteTag(ctx, ownermodel.Owner(Owner), tag)
 		printer.FatalWithMessageIfError(err, 1, "%s removed from %d medias, others failed: run the command again to complete the deletion", tag, deleted)
 
+		if deleted == 0 {
+			printer.Success("No media tagged %s.", aurora.Cyan(tag))
+			return
+		}
 		printer.Success("%s removed from %d medias.", aurora.Cyan(tag), deleted)
 	},
 }
