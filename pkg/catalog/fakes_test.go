@@ -2,7 +2,10 @@ package catalog_test
 
 import (
 	"context"
+	"maps"
 	"slices"
+	"strings"
+	"sync"
 	"time"
 
 	"github.com/pkg/errors"
@@ -30,10 +33,15 @@ type albumWithMedias struct {
 // It implements every port the production code consumes:
 // catalog.TimelineRepository, catalog.MediaReadRepository, catalog.TransferMediasRepositoryPort,
 // catalog.CountMediasBySelectorsPort, catalog.InsertMediasRepositoryPort, catalog.FindAlbumByOwnerPort,
-// catalog.FavoriteRepository, catalog.RepositoryAdapter.
+// catalog.FavoriteRepository, catalog.TagRepository, catalog.RepositoryAdapter.
+//
+// The tag index only holds its stale items, the medias indexed under a tag they no longer carry. Tags are guarded by a
+// mutex because TagService updates the medias concurrently.
 type CatalogInMemory struct {
-	albums    map[catalog.AlbumId]*albumWithMedias
-	favorites map[catalog.MediaId][]usermodel.UserId
+	albums        map[catalog.AlbumId]*albumWithMedias
+	favorites     map[catalog.MediaId][]usermodel.UserId
+	staleTagIndex map[catalog.Tag][]catalog.MediaId
+	tagsMutex     sync.Mutex
 }
 
 // AlbumSeed is the single seed structure consumed by NewCatalogInMemory: an album with
@@ -60,8 +68,9 @@ func withMedias(albumId catalog.AlbumId, medias ...*catalog.MediaMeta) AlbumSeed
 
 func NewCatalogInMemory(seeds ...AlbumSeed) *CatalogInMemory {
 	store := &CatalogInMemory{
-		albums:    make(map[catalog.AlbumId]*albumWithMedias),
-		favorites: make(map[catalog.MediaId][]usermodel.UserId),
+		albums:        make(map[catalog.AlbumId]*albumWithMedias),
+		favorites:     make(map[catalog.MediaId][]usermodel.UserId),
+		staleTagIndex: make(map[catalog.Tag][]catalog.MediaId),
 	}
 	for _, seed := range seeds {
 		clone := *seed.Album
@@ -254,6 +263,143 @@ func (c *CatalogInMemory) FavoritesByMedia() map[catalog.MediaId][]usermodel.Use
 		result[mediaId] = values
 	}
 	return result
+}
+
+func (c *CatalogInMemory) findOwnedMedia(owner ownermodel.Owner, mediaId catalog.MediaId) (*catalog.MediaMeta, bool) {
+	for id, entry := range c.albums {
+		if id.Owner != owner {
+			continue
+		}
+		for _, media := range entry.Medias {
+			if media.Id == mediaId {
+				return media, true
+			}
+		}
+	}
+	return nil, false
+}
+
+func (c *CatalogInMemory) AddTag(_ context.Context, owner ownermodel.Owner, mediaId catalog.MediaId, tag catalog.Tag) error {
+	c.tagsMutex.Lock()
+	defer c.tagsMutex.Unlock()
+
+	media, found := c.findOwnedMedia(owner, mediaId)
+	if !found {
+		return catalog.MediaNotFoundError
+	}
+	if !slices.Contains(media.Tags, tag) {
+		media.Tags = append(slices.Clone(media.Tags), tag)
+	}
+	c.cleanStaleTagIndex(mediaId, tag)
+	return nil
+}
+
+func (c *CatalogInMemory) RemoveTag(_ context.Context, owner ownermodel.Owner, mediaId catalog.MediaId, tag catalog.Tag) error {
+	c.tagsMutex.Lock()
+	defer c.tagsMutex.Unlock()
+
+	if media, found := c.findOwnedMedia(owner, mediaId); found {
+		media.Tags = slices.DeleteFunc(slices.Clone(media.Tags), func(existing catalog.Tag) bool {
+			return existing == tag
+		})
+		c.cleanStaleTagIndex(mediaId, tag)
+	}
+	return nil
+}
+
+func (c *CatalogInMemory) FindTags(_ context.Context, owner ownermodel.Owner) ([]catalog.Tag, error) {
+	var tags []catalog.Tag
+	for id, entry := range c.albums {
+		if id.Owner != owner {
+			continue
+		}
+		for _, media := range entry.Medias {
+			for _, tag := range media.Tags {
+				if !slices.Contains(tags, tag) {
+					tags = append(tags, tag)
+				}
+			}
+		}
+	}
+	slices.SortFunc(tags, func(a, b catalog.Tag) int {
+		return strings.Compare(a.String(), b.String())
+	})
+	return tags, nil
+}
+
+func (c *CatalogInMemory) FindMediasIndexedByTag(_ context.Context, owner ownermodel.Owner, tag catalog.Tag) ([]*catalog.MediaWithAlbum, error) {
+	var medias []*catalog.MediaWithAlbum
+	for id, entry := range c.albums {
+		if id.Owner != owner {
+			continue
+		}
+		for _, media := range entry.Medias {
+			if slices.Contains(media.Tags, tag) || slices.Contains(c.staleTagIndex[tag], media.Id) {
+				medias = append(medias, &catalog.MediaWithAlbum{MediaMeta: *media, AlbumId: id})
+			}
+		}
+	}
+	return medias, nil
+}
+
+// withStaleTagIndex indexes the medias under the tag without them carrying it, as an interrupted removal leaves them.
+func (c *CatalogInMemory) withStaleTagIndex(tag catalog.Tag, mediaIds ...catalog.MediaId) *CatalogInMemory {
+	c.staleTagIndex[tag] = append(c.staleTagIndex[tag], mediaIds...)
+	return c
+}
+
+func (c *CatalogInMemory) cleanStaleTagIndex(mediaId catalog.MediaId, tag catalog.Tag) {
+	remaining := slices.DeleteFunc(c.staleTagIndex[tag], func(existing catalog.MediaId) bool {
+		return existing == mediaId
+	})
+	if len(remaining) == 0 {
+		delete(c.staleTagIndex, tag)
+	} else {
+		c.staleTagIndex[tag] = remaining
+	}
+}
+
+// StaleTagIndex projects the medias indexed under a tag they no longer carry, nil when there is none.
+func (c *CatalogInMemory) StaleTagIndex() map[catalog.Tag][]catalog.MediaId {
+	if len(c.staleTagIndex) == 0 {
+		return nil
+	}
+	return maps.Clone(c.staleTagIndex)
+}
+
+// TagsByMedia projects the tags of every tagged media as sorted strings so a test can assert the full persisted tag
+// state.
+func (c *CatalogInMemory) TagsByMedia() map[catalog.MediaId][]string {
+	result := make(map[catalog.MediaId][]string)
+	for _, entry := range c.albums {
+		for _, media := range entry.Medias {
+			if len(media.Tags) == 0 {
+				continue
+			}
+			values := make([]string, len(media.Tags))
+			for i, tag := range media.Tags {
+				values[i] = tag.String()
+			}
+			slices.Sort(values)
+			result[media.Id] = values
+		}
+	}
+	return result
+}
+
+// catalogAddTagFailing delegates every call to the embedded CatalogInMemory except AddTag on FailingMediaId, which
+// returns Err.
+type catalogAddTagFailing struct {
+	*CatalogInMemory
+	FailingMediaId catalog.MediaId
+	Err            error
+}
+
+func (c *catalogAddTagFailing) AddTag(ctx context.Context, owner ownermodel.Owner, mediaId catalog.MediaId, tag catalog.Tag) error {
+	if mediaId == c.FailingMediaId {
+		return c.Err
+	}
+	return c.CatalogInMemory.AddTag(ctx, owner, mediaId, tag)
 }
 
 func (c *CatalogInMemory) InsertMedias(_ context.Context, owner ownermodel.Owner, medias []catalog.CreateMediaRequest) error {

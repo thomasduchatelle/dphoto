@@ -108,6 +108,14 @@ func (r *Repository) findTags(ctx context.Context, owner ownermodel.Owner, pageS
 	}
 }
 
+// FindMediasIndexedByTag returns the medias of the owner indexed under the tag, newest first, including the ones whose
+// #METADATA no longer carries it: index items left behind by an interrupted removal (see ADR-0006).
+func (r *Repository) FindMediasIndexedByTag(ctx context.Context, owner ownermodel.Owner, tag catalog.Tag) ([]*catalog.MediaWithAlbum, error) {
+	return r.findIndexedMedias(ctx, MediaByTagIndexedKeyPK(owner, tag), func(media *catalog.MediaMeta) bool {
+		return true
+	})
+}
+
 // FindMediasByTag returns the medias of the owner carrying the tag, newest first, read from the MediaByTagIndex.
 func (r *Repository) FindMediasByTag(ctx context.Context, owner ownermodel.Owner, tag catalog.Tag) ([]*catalog.MediaWithAlbum, error) {
 	return r.findIndexedMedias(ctx, MediaByTagIndexedKeyPK(owner, tag), func(media *catalog.MediaMeta) bool {
