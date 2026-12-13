@@ -142,13 +142,7 @@ func stringSet(value string) *types.AttributeValueMemberSS {
 }
 
 // findIndexedMedias queries the MediaByTagIndex on one key (a tag of an owner, or the favorites of a user) in O(matches),
-// then batch-reads the #METADATA rows of the medias, read from the table PK of the index items, to attach each media's
-// metadata and the album it currently belongs to. Medias are returned newest first: the batch-read does not preserve
-// the index order, so the result is sorted again once read.
-//
-// The version-guarded sibling reconciliation (see updateIndexedSet) keeps the index consistent with the #METADATA source
-// of truth under concurrency, but a failure between the two writes can still leave an orphan sibling. A media for
-// which isIndexed is false is such an orphan: it is dropped (the truth is what the customer sees) and logged as a WARN.
+// then reads the medias with readIndexedMedias.
 func (r *Repository) findIndexedMedias(ctx context.Context, indexPK string, isIndexed func(media *catalog.MediaMeta) bool) ([]*catalog.MediaWithAlbum, error) {
 	expr, err := expression.NewBuilder().
 		WithKeyCondition(expression.Key("MediaByTagPK").Equal(expression.Value(indexPK))).
@@ -157,21 +151,39 @@ func (r *Repository) findIndexedMedias(ctx context.Context, indexPK string, isIn
 		return nil, err
 	}
 
-	stream := dynamoutils.NewQueryStream(ctx, r.client, []*dynamodb.QueryInput{{
+	return r.readIndexedMedias(ctx, &dynamodb.QueryInput{
 		TableName:                 &r.table,
 		IndexName:                 aws.String(mediaByTagIndex),
 		ExpressionAttributeNames:  expr.Names(),
 		ExpressionAttributeValues: expr.Values(),
 		KeyConditionExpression:    expr.KeyCondition(),
 		ScanIndexForward:          aws.Bool(false),
-	}})
+	}, indexPK, isIndexed)
+}
+
+// readIndexedMedias queries a KEYS_ONLY index of the media siblings, then batch-reads the #METADATA rows of the medias
+// (once per media), read from the table PK of the index items, to attach each media's metadata and the album it
+// currently belongs to. Medias are returned newest first: the batch-read does not preserve the index order, so the
+// result is sorted again once read.
+//
+// The version-guarded sibling reconciliation (see updateIndexedSet) keeps the index consistent with the #METADATA source
+// of truth under concurrency, but a failure between the two writes can still leave an orphan sibling. A media for
+// which isIndexed is false is such an orphan: it is dropped (the truth is what the customer sees) and logged as a WARN.
+func (r *Repository) readIndexedMedias(ctx context.Context, query *dynamodb.QueryInput, queriedKey string, isIndexed func(media *catalog.MediaMeta) bool) ([]*catalog.MediaWithAlbum, error) {
+	stream := dynamoutils.NewQueryStream(ctx, r.client, []*dynamodb.QueryInput{query})
 
 	var keys []map[string]types.AttributeValue
+	read := make(map[string]bool)
 	for stream.HasNext() {
 		var sibling appdynamodb.TablePk
 		if err := attributevalue.UnmarshalMap(stream.Next(), &sibling); err != nil {
-			return nil, errors.Wrapf(err, "failed to read the table key of a %s index item", indexPK)
+			return nil, errors.Wrapf(err, "failed to read the table key of a %s index item", queriedKey)
 		}
+		if read[sibling.PK] {
+			continue
+		}
+		read[sibling.PK] = true
+
 		key, err := attributevalue.MarshalMap(appdynamodb.TablePk{PK: sibling.PK, SK: "#METADATA"})
 		if err != nil {
 			return nil, errors.Wrapf(err, "failed to marshal the #METADATA key of %s", sibling.PK)
@@ -198,7 +210,7 @@ func (r *Repository) findIndexedMedias(ctx context.Context, indexPK string, isIn
 		medias = append(medias, &catalog.MediaWithAlbum{MediaMeta: *media, AlbumId: albumId})
 	}
 	if len(drifted) > 0 {
-		log.WithField("MediaByTagPK", indexPK).Warnf("MediaByTagIndex drift: %d media(s) returned by the GSI are no longer indexed under this key and were dropped: %v", len(drifted), drifted)
+		log.WithField("Index", aws.ToString(query.IndexName)).WithField("Key", queriedKey).Warnf("index drift: %d media(s) returned by the GSI are no longer indexed under this key and were dropped: %v", len(drifted), drifted)
 	}
 
 	sortNewestFirst(medias)
