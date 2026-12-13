@@ -455,6 +455,71 @@ func TestRepository_FindMediasByTag(t *testing.T) {
 	}
 }
 
+func TestRepository_FindTaggedMedias(t *testing.T) {
+	dyn := dynamotestutils.NewTestContext(context.Background(), t)
+
+	type args struct {
+		owner ownermodel.Owner
+	}
+	tests := []struct {
+		name    string
+		before  []map[string]types.AttributeValue
+		args    args
+		want    []*catalog.MediaWithAlbum
+		wantErr assert.ErrorAssertionFunc
+	}{
+		{
+			name: "it should return once every media carrying at least one tag, across albums, newest first, with its full tag set",
+			before: slices.Concat(
+				taggedMediaContent(janMedia, tatooine, peopleLuke),
+				[]map[string]types.AttributeValue{mediaItem(aprMedia)},
+				taggedMediaContent(julMedia, peopleLuke),
+			),
+			args: args{owner: tagOwner},
+			want: []*catalog.MediaWithAlbum{
+				mediaWithAlbum(tagSummer, julMedia, peopleLuke),
+				mediaWithAlbum(tagHolidays, janMedia, peopleLuke, tatooine),
+			},
+			wantErr: assert.NoError,
+		},
+		{
+			name:    "it should return no media when the owner has no tagged media",
+			before:  []map[string]types.AttributeValue{mediaItem(janMedia)},
+			args:    args{owner: tagOwner},
+			want:    nil,
+			wantErr: assert.NoError,
+		},
+		{
+			name: "it should drop a media no longer carrying any tag, when its index item has been left behind",
+			before: slices.Concat(
+				taggedMediaContent(janMedia, tatooine),
+				[]map[string]types.AttributeValue{mediaItem(julMedia), tagSibling(julMedia, tatooine, 1)},
+			),
+			args:    args{owner: tagOwner},
+			want:    []*catalog.MediaWithAlbum{mediaWithAlbum(tagHolidays, janMedia, tatooine)},
+			wantErr: assert.NoError,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dyn := dyn.Subtest(t)
+			require.NoError(t, dyn.WithDbContent(dyn.Ctx, tt.before))
+			r := &Repository{client: dyn.Client, table: dyn.Table}
+
+			got, err := r.FindTaggedMedias(context.Background(), tt.args.owner)
+			if !tt.wantErr(t, err) {
+				return
+			}
+
+			for _, media := range got {
+				slices.SortFunc(media.Tags, func(a, b catalog.Tag) int { return strings.Compare(a.String(), b.String()) })
+			}
+			assert.Equal(t, tt.want, got)
+		})
+	}
+}
+
 func TestSortNewestFirst(t *testing.T) {
 	jan := &catalog.MediaWithAlbum{MediaMeta: catalog.MediaMeta{Id: "media-jan", Details: catalog.MediaDetails{DateTime: time.Date(2024, 1, 2, 10, 0, 0, 0, time.UTC)}}}
 	julA := &catalog.MediaWithAlbum{MediaMeta: catalog.MediaMeta{Id: "media-jul-a", Details: catalog.MediaDetails{DateTime: time.Date(2024, 7, 2, 10, 0, 0, 0, time.UTC)}}}

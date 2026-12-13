@@ -114,3 +114,24 @@ func (r *Repository) FindMediasByTag(ctx context.Context, owner ownermodel.Owner
 		return slices.Contains(media.Tags, tag)
 	})
 }
+
+// FindTaggedMedias returns every media of the owner carrying at least one tag, newest first, read from the
+// TagsByOwnerIndex: a media carrying several tags is read once.
+func (r *Repository) FindTaggedMedias(ctx context.Context, owner ownermodel.Owner) ([]*catalog.MediaWithAlbum, error) {
+	expr, err := expression.NewBuilder().
+		WithKeyCondition(expression.Key("TagsByOwnerPK").Equal(expression.Value(owner.Value()))).
+		Build()
+	if err != nil {
+		return nil, err
+	}
+
+	return r.readIndexedMedias(ctx, &dynamodb.QueryInput{
+		TableName:                 &r.table,
+		IndexName:                 aws.String(tagsByOwnerIndex),
+		ExpressionAttributeNames:  expr.Names(),
+		ExpressionAttributeValues: expr.Values(),
+		KeyConditionExpression:    expr.KeyCondition(),
+	}, owner.Value(), func(media *catalog.MediaMeta) bool {
+		return len(media.Tags) > 0
+	})
+}

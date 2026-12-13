@@ -61,6 +61,18 @@ func (q *MediaQueriesInMemory) ListMediasByTag(ctx context.Context, owner ownerm
 	return medias, nil
 }
 
+// ListTaggedMedias returns the medias of the owner carrying at least one tag, in the order they are stored.
+func (q *MediaQueriesInMemory) ListTaggedMedias(ctx context.Context, owner ownermodel.Owner) ([]*MediaWithAlbum, error) {
+	var medias []*MediaWithAlbum
+	for _, media := range q.Medias {
+		if media.AlbumId.Owner == owner && len(media.Tags) > 0 {
+			medias = append(medias, &MediaWithAlbum{MediaMeta: media.MediaMeta, AlbumId: media.AlbumId})
+		}
+	}
+
+	return medias, nil
+}
+
 // ListFavoriteMedias returns the medias liked by the user, in the order they are stored.
 func (q *MediaQueriesInMemory) ListFavoriteMedias(ctx context.Context, userId usermodel.UserId) ([]*MediaWithAlbum, error) {
 	var medias []*MediaWithAlbum
