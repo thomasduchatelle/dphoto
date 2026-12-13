@@ -122,6 +122,37 @@ func (s *MediaTaggingTestSuite) Test45_ownerRemovesATagFromItsLastMedia_andTheTa
 	s.Equal([]catalog.Tag{s.peopleLuke}, s.listTags(ctx, s.tony))
 }
 
+func (s *MediaTaggingTestSuite) Test46_ownerRenamesATag_andOnlyTheirMediasCarryTheNewTag() {
+	ctx := context.Background()
+	lukeSkywalker, err := catalog.NewTag("people:luke-skywalker")
+	s.Require().NoError(err)
+
+	renamed, err := pkgfactory.TagServiceCase(ctx).RenameTag(ctx, s.tony, s.peopleLuke, lukeSkywalker)
+	s.Require().NoError(err)
+
+	s.Equal(1, renamed)
+	s.Equal(map[catalog.MediaId][]string{
+		s.tonyFeb: {"people:luke-skywalker"},
+	}, s.tagsOfAlbumMedias(ctx, s.tonyAlbum))
+	s.Equal([]catalog.MediaId{s.tonyFeb}, s.searchByTag(ctx, s.tony, lukeSkywalker))
+	s.Equal([]catalog.Tag{lukeSkywalker}, s.listTags(ctx, s.tony))
+	s.Equal([]catalog.Tag{s.peopleLuke}, s.listTags(ctx, s.natasha), "Natasha's tag is not renamed")
+}
+
+func (s *MediaTaggingTestSuite) Test47_ownerDeletesATag_andTheTagIsNoLongerListed() {
+	ctx := context.Background()
+	lukeSkywalker, err := catalog.NewTag("people:luke-skywalker")
+	s.Require().NoError(err)
+
+	deleted, err := pkgfactory.TagServiceCase(ctx).DeleteTag(ctx, s.tony, lukeSkywalker)
+	s.Require().NoError(err)
+
+	s.Equal(1, deleted)
+	s.Empty(s.tagsOfAlbumMedias(ctx, s.tonyAlbum))
+	s.Empty(s.listTags(ctx, s.tony))
+	s.Equal([]catalog.Tag{s.peopleLuke}, s.listTags(ctx, s.natasha), "Natasha's tag is not deleted")
+}
+
 func (s *MediaTaggingTestSuite) Test50_twoUsersLikeAMedia_andBothSeeWhoLikedIt() {
 	ctx := context.Background()
 	natashaUser := usermodel.CurrentUser{UserId: usermodel.NewUserId(s.natasha.Value()), Owner: &s.natasha}

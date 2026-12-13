@@ -47,6 +47,12 @@ to run without asking):
 
     dphoto download --to /x/y/tags
 
+List, rename, or delete the tags carried by the medias:
+
+    dphoto tag
+    dphoto tag rename people:lucas people:luke
+    dphoto tag delete people:luke
+
 Evaluate locally
 ---------------------------------------
 

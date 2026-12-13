@@ -12,6 +12,8 @@ var (
 	EmptyTagError = errors.New("a tag must not be empty")
 	// TagWithoutNamespaceError is returned when a raw tag has no namespace: bare tags, `favorite` included, are not allowed.
 	TagWithoutNamespaceError = errors.New("a tag must have a namespace (namespace:value)")
+	// RenameTagToItselfError is returned when a tag is renamed to the same normalised tag.
+	RenameTagToItselfError = errors.New("a tag cannot be renamed to itself")
 
 	tagUnsafeChars = regexp.MustCompile("[^a-z0-9:._-]+")
 )

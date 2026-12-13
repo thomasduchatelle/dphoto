@@ -40,6 +40,8 @@ owner of the media carrying it, and is private until shared.
   carries a tag shared with the user.
 - A photo viewer that does not depend on the album of the media.
 - The encoding of the list-of-lists search in `GET /api/v1/medias?tags=…`.
+- Renaming a tag (`dphoto tag rename`) must carry its shares to the new tag, and deleting it (`dphoto tag delete`)
+  must revoke them.
 
 ## Out of scope
 

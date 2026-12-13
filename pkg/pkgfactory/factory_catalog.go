@@ -94,7 +94,8 @@ func CatalogMediaQueries(ctx context.Context) *catalog.MediaQueries {
 
 func TagServiceCase(ctx context.Context) *catalog.TagService {
 	return singletons.MustSingleton(func() (*catalog.TagService, error) {
-		return catalog.NewTagService(CatalogRepository(ctx)), nil
+		repository := CatalogRepository(ctx)
+		return catalog.NewTagService(repository, repository), nil
 	})
 }
 
