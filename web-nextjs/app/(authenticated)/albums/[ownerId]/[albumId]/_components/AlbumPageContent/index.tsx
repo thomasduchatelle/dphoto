@@ -245,7 +245,7 @@ export function AlbumPageContentView({
                 anchorOrigin={{vertical: 'bottom', horizontal: 'center'}}
                 onClose={(_, reason) => reason !== 'clickaway' && taggingHandlers.dismissTaggingFailure()}
             >
-                <Alert severity="error" variant="filled" onClose={taggingHandlers.dismissTaggingFailure}>
+                <Alert severity="error" variant="filled" onClose={taggingHandlers.dismissTaggingFailure} sx={{width: '100%'}}>
                     {pageTagging.failure}
                 </Alert>
             </Snackbar>
