@@ -1,7 +1,7 @@
 'use client';
 
 import {useMemo, useReducer, useState} from 'react';
-import {Box, Button, Drawer, Typography} from '@mui/material';
+import {Box, Drawer, IconButton, Tooltip, Typography} from '@mui/material';
 import LocalOfferOutlinedIcon from '@mui/icons-material/LocalOfferOutlined';
 import StarOutlineIcon from '@mui/icons-material/StarOutline';
 import {Media, MediaId} from '@/domains/catalog/language';
@@ -109,14 +109,16 @@ export function TagsPageContentView({
                         <TaggingModeButton taggingMode={tagging.taggingMode} onToggleTaggingMode={taggingHandlers.toggleTaggingMode}/>
                     </Box>
                     {hasTags && (
-                        <Button
-                            variant="outlined"
-                            startIcon={<LocalOfferOutlinedIcon/>}
-                            onClick={() => setDrawerOpen(true)}
-                            sx={{display: {xs: 'inline-flex', md: 'none'}, flexShrink: 0, textTransform: 'none', color: 'text.primary', borderColor: 'rgba(255, 255, 255, 0.2)'}}
-                        >
-                            Tags
-                        </Button>
+                        <Tooltip title="Tags">
+                            <IconButton
+                                color='secondary'
+                                aria-label="Tags"
+                                onClick={() => setDrawerOpen(true)}
+                                sx={{display: {xs: 'inline-flex', md: 'none'}, flexShrink: 0}}
+                            >
+                                <LocalOfferOutlinedIcon/>
+                            </IconButton>
+                        </Tooltip>
                     )}
                 </Box>
 

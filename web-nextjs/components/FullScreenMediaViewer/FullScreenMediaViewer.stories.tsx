@@ -96,12 +96,6 @@ export const NotOwner: Story = {
     },
 };
 
-export const MediaOfAnotherOwner: Story = {
-    args: {
-        medias: sampleMedias.map(media => ({...media, owned: false})),
-    },
-};
-
 export const Tagged: Story = {
     args: {
         medias: [taggedMedia, ...sampleMedias.slice(1)],
