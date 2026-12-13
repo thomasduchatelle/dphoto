@@ -1,4 +1,4 @@
-import {taggingShortcutOf} from "./useTaggingShortcuts";
+import {taggingShortcutOf} from "./index";
 
 function keydown(key: string, init: KeyboardEventInit = {}, target: HTMLElement = document.body): KeyboardEvent {
     const event = new KeyboardEvent("keydown", {key, ...init});

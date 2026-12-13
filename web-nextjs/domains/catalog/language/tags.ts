@@ -1,4 +1,4 @@
-import type {Media, MediaId} from "./catalog-state";
+import type {Media, MediaId, MediaWithinADay} from "./catalog-state";
 
 export const MAX_RECOMMENDED_TAGS = 15;
 export const MIN_SUGGESTED_TAGS_FOR_A_MEDIA = 3;
@@ -10,6 +10,11 @@ export interface TaggingState {
     taggingMode?: TaggingModeState // taggingMode is only set while the tagging mode is active
     mediaTagInfo?: MediaTagInfo // mediaTagInfo is only set while the tags of a media are opened (popover or bottom sheet)
     failure?: string // failure is the message shown in a toaster until it is dismissed
+}
+
+export interface TaggableMediasState {
+    medias: MediaWithinADay[]
+    tagging: TaggingState
 }
 
 export interface TaggingModeState {

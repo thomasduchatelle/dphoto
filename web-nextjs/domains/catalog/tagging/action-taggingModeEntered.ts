@@ -1,13 +1,13 @@
-import {createAction} from "@/libs/daction";
-import {CatalogViewerState} from "../language";
+import {createGenericAction} from "@/libs/daction";
+import {TaggableMediasState} from "../language";
 
-interface TaggingModeEnteredPayload {
+export interface TaggingModeEnteredPayload {
     ownerTags?: string[]
 }
 
-export const taggingModeEntered = createAction<CatalogViewerState, TaggingModeEnteredPayload>(
+export const taggingModeEntered = createGenericAction<TaggableMediasState, TaggingModeEnteredPayload>(
     "taggingModeEntered",
-    (current: CatalogViewerState, {ownerTags}: TaggingModeEnteredPayload): CatalogViewerState => ({
+    (current, {ownerTags}) => ({
         ...current,
         tagging: {
             ...current.tagging,
@@ -16,5 +16,3 @@ export const taggingModeEntered = createAction<CatalogViewerState, TaggingModeEn
         },
     })
 );
-
-export type TaggingModeEntered = ReturnType<typeof taggingModeEntered>;

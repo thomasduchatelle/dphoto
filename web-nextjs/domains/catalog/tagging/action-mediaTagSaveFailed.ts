@@ -1,14 +1,14 @@
-import {createAction} from "@/libs/daction";
-import {CatalogViewerState} from "../language";
+import {createGenericAction} from "@/libs/daction";
+import {TaggableMediasState} from "../language";
 import {addTag, MediaTagPayload, removeTag, updateMediaTags} from "./utils-updateMediaTags";
 
-interface MediaTagSaveFailedPayload extends MediaTagPayload {
+export interface MediaTagSaveFailedPayload extends MediaTagPayload {
     tagged: boolean
 }
 
-export const mediaTagSaveFailed = createAction<CatalogViewerState, MediaTagSaveFailedPayload>(
+export const mediaTagSaveFailed = createGenericAction<TaggableMediasState, MediaTagSaveFailedPayload>(
     "mediaTagSaveFailed",
-    (current: CatalogViewerState, {owner, mediaId, tag, tagged}: MediaTagSaveFailedPayload): CatalogViewerState => ({
+    (current, {owner, mediaId, tag, tagged}) => ({
         ...current,
         medias: updateMediaTags(current, owner, mediaId, tags => tagged ? removeTag(tags, tag) : addTag(tags, tag)),
         tagging: {
@@ -17,5 +17,3 @@ export const mediaTagSaveFailed = createAction<CatalogViewerState, MediaTagSaveF
         },
     })
 );
-
-export type MediaTagSaveFailed = ReturnType<typeof mediaTagSaveFailed>;

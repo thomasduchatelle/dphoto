@@ -16,7 +16,7 @@ function stateWithMedias(...medias: Media[]): CatalogViewerState {
 
 describe("action:mediaTagRemoved", () => {
     it("should remove the tag from the targeted media of the owner only", () => {
-        const action = mediaTagRemoved({owner: someMedia.albumId.owner, mediaId: someMedia.id, tag: "people:han"});
+        const action = mediaTagRemoved<CatalogViewerState>({owner: someMedia.albumId.owner, mediaId: someMedia.id, tag: "people:han"});
 
         const got = catalogViewerPageSelector(action.reducer(stateWithMedias(someMedia, anotherMedia, sameIdOfHerself), action));
 
@@ -27,7 +27,7 @@ describe("action:mediaTagRemoved", () => {
     });
 
     it("should leave the media unchanged when the tag is not present", () => {
-        const action = mediaTagRemoved({owner: someMedia.albumId.owner, mediaId: someMedia.id, tag: "people:leia"});
+        const action = mediaTagRemoved<CatalogViewerState>({owner: someMedia.albumId.owner, mediaId: someMedia.id, tag: "people:leia"});
 
         const got = catalogViewerPageSelector(action.reducer(stateWithMedias(someMedia), action));
 

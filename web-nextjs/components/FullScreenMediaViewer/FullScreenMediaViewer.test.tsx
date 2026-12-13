@@ -16,6 +16,7 @@ const medias: Media[] = ['media-1', 'media-2'].map(id => ({
     contentPath: `/${id}.jpg`,
     thumbnailUrl: `/${id}.jpg`,
     source: '',
+    owned: true,
     tags: [],
     favorited: false,
     favoritedBy: [],
@@ -36,12 +37,12 @@ function taggingHandlers(): TaggingHandlers {
     };
 }
 
-async function renderViewer(tagging: TaggingSelection, handlers: TaggingHandlers): Promise<Root> {
+async function renderViewer(tagging: TaggingSelection, handlers: TaggingHandlers, displayedMedias: Media[] = medias): Promise<Root> {
     const root = createRoot(document.body.appendChild(document.createElement('div')));
     await act(async () => root.render(
         <ThemeProvider theme={createTheme()}>
             <FullScreenMediaViewer
-                medias={medias}
+                medias={displayedMedias}
                 displayedIndex={0}
                 onClose={vi.fn()}
                 onNavigate={vi.fn()}
@@ -78,5 +79,17 @@ describe('FullScreenMediaViewer', () => {
         await act(async () => root.unmount());
 
         expect(handlers.closeMediaTags).not.toHaveBeenCalled();
+    });
+
+    it('offers to tag a media of the owner', async () => {
+        await renderViewer({taggingMode: 'available'}, taggingHandlers());
+
+        expect(document.body.querySelector('[aria-label="Tag this photo"]')).not.toBeNull();
+    });
+
+    it('does not offer to tag a media of another owner', async () => {
+        await renderViewer({taggingMode: 'available'}, taggingHandlers(), medias.map(media => ({...media, owned: false})));
+
+        expect(document.body.querySelector('[aria-label="Tag this photo"]')).toBeNull();
     });
 });

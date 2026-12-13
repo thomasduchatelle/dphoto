@@ -2,7 +2,7 @@
 
 import {useEffect, useMemo, useReducer} from 'react';
 import {notFound, useParams, useRouter} from 'next/navigation';
-import {Alert, Box, Snackbar} from '@mui/material';
+import {Box} from '@mui/material';
 import {catalogReducer, catalogThunks, CatalogViewerState, Media, MediaId, TaggingHandlers} from '@/domains/catalog';
 import {CatalogViewerPageSelection, catalogViewerPageSelector} from '@/domains/catalog/navigation/selector-catalog-viewer-page';
 import {albumUrl} from '@/domains/catalog/navigation/album-url';
@@ -28,9 +28,10 @@ import {DeleteAlbumModal} from '@/components/DeleteAlbumModal';
 import {EditDatesModal} from '../EditDatesModal';
 import {EditNameDialog} from '../EditNameDialog';
 import {ShareAlbumModal} from '@/components/ShareAlbumModal';
-import {TaggingBanner} from '../TaggingBanner';
-import {useTaggingShortcuts} from './useTaggingShortcuts';
 import {useMediaViewer} from '../../../../../_components/useMediaViewer';
+import {useTaggingShortcuts} from '../../../../../_components/useTaggingShortcuts';
+import {TaggingBanner} from '@/components/TaggingBanner';
+import {TaggingFailureSnackbar} from '@/components/TaggingFailureSnackbar';
 
 export interface AlbumPageContentProps {
     initialState: CatalogViewerState;
@@ -239,16 +240,7 @@ export function AlbumPageContentView({
                     taggingHandlers={taggingHandlers}
                 />
             )}
-            <Snackbar
-                open={Boolean(pageTagging.failure)}
-                autoHideDuration={6000}
-                anchorOrigin={{vertical: 'bottom', horizontal: 'center'}}
-                onClose={(_, reason) => reason !== 'clickaway' && taggingHandlers.dismissTaggingFailure()}
-            >
-                <Alert severity="error" variant="filled" onClose={taggingHandlers.dismissTaggingFailure} sx={{width: '100%'}}>
-                    {pageTagging.failure}
-                </Alert>
-            </Snackbar>
+            <TaggingFailureSnackbar failure={pageTagging.failure} onDismiss={taggingHandlers.dismissTaggingFailure}/>
         </Box>
     );
 }

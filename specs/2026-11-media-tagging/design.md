@@ -91,6 +91,7 @@ Under `/api/v1`, authorisation handled by the authorizer. `{tag}` is the normali
   "filename": "...",
   "time": "2024-01-02T10:00:00Z",
   "source": "...",
+  "owned": true,
   "tags": [
     "people:luke"
   ],
@@ -102,6 +103,7 @@ Under `/api/v1`, authorisation handled by the authorizer. `{tag}` is the normali
 }
 ```
 
+- `owned` is `true` when the current user is the owner of the media: only then can they tag it.
 - `tags` is only present when the current user is the owner of the media (omitted otherwise).
 - `favorited` is `true` when the current user liked the media; `favoritedBy` lists the `UserId` (email) of the
   **other** users who liked it. Both are returned to anyone who can view the media.
@@ -221,7 +223,9 @@ branch `spike/2026-11-media-tagging-interaction` (the `TaggingButton` alternativ
 retained). Adjusted to ADR-0007: `favorite` is not a tag, it never appears in the tag lists (the star is its only
 gesture).
 
-Only the **owner** of the album sees tags and tagging mode.
+Only the **owner** of a media (`owned`) sees its tags and can tag it. The album page and the Tags page offer the same
+tagging gestures: on the Tags page, the tagging mode is offered when at least one of its medias is owned, and the
+medias of other owners (liked medias) are left out of it.
 
 1. **Enter / exit**: a `Tag` button in the album header, with a tooltip giving the shortcut (no inline helper text);
    the plain `t` key (no modifier, ignored while typing in a field) toggles the mode; `Esc` or the banner's button

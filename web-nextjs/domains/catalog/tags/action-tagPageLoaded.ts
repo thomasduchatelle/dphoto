@@ -5,7 +5,7 @@ import {TagPageState} from "./language";
 
 interface TagPageLoadedPayload {
     selectedTag: string
-    ownerTags: string[]
+    ownerTags?: string[]
     medias: Media[]
 }
 
@@ -14,8 +14,8 @@ export const tagPageLoaded = createAction<TagPageState, TagPageLoadedPayload>(
     (current: TagPageState, {selectedTag, ownerTags, medias}: TagPageLoadedPayload): TagPageState => ({
         ...current,
         selectedTag,
-        ownerTags,
         medias: groupByDay(medias, "newest-first"),
+        tagging: {...current.tagging, ownerTags},
         error: undefined,
     })
 );

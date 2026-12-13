@@ -1,14 +1,14 @@
-import {createAction} from "@/libs/daction";
-import {CatalogViewerState, MediaId} from "../language";
+import {createGenericAction} from "@/libs/daction";
+import {MediaId, TaggableMediasState} from "../language";
 
-interface MediaTagsOpenedPayload {
+export interface MediaTagsOpenedPayload {
     mediaId: MediaId
     ownerTags?: string[]
 }
 
-export const mediaTagsOpened = createAction<CatalogViewerState, MediaTagsOpenedPayload>(
+export const mediaTagsOpened = createGenericAction<TaggableMediasState, MediaTagsOpenedPayload>(
     "mediaTagsOpened",
-    (current: CatalogViewerState, {mediaId, ownerTags}: MediaTagsOpenedPayload): CatalogViewerState => ({
+    (current, {mediaId, ownerTags}) => ({
         ...current,
         tagging: {
             ...current.tagging,
@@ -17,5 +17,3 @@ export const mediaTagsOpened = createAction<CatalogViewerState, MediaTagsOpenedP
         },
     })
 );
-
-export type MediaTagsOpened = ReturnType<typeof mediaTagsOpened>;

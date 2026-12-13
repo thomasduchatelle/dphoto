@@ -255,6 +255,7 @@ function newMedia(mediaId: MediaId, dateTime: string): Media {
         contentPath: `/content/$\{id}/image-${mediaId}.jpg`,
         thumbnailUrl: `/content/$\{id}/image-${mediaId}.jpg?w=360`,
         source: 'Samsung Galaxy S24',
+        owned: true,
         tags: [],
         favorited: false,
         favoritedBy: []

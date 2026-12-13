@@ -16,7 +16,7 @@ function stateWithMedias(...medias: Media[]): CatalogViewerState {
 
 describe("action:mediaTagAdded", () => {
     it("should add the tag to the targeted media of the owner only", () => {
-        const action = mediaTagAdded({owner: someMedia.albumId.owner, mediaId: someMedia.id, tag: "people:han"});
+        const action = mediaTagAdded<CatalogViewerState>({owner: someMedia.albumId.owner, mediaId: someMedia.id, tag: "people:han"});
 
         const got = catalogViewerPageSelector(action.reducer(stateWithMedias(someMedia, anotherMedia, sameIdOfHerself), action));
 
@@ -27,7 +27,7 @@ describe("action:mediaTagAdded", () => {
     });
 
     it("should not duplicate the tag when the media already has it", () => {
-        const action = mediaTagAdded({owner: anotherMedia.albumId.owner, mediaId: anotherMedia.id, tag: "people:han"});
+        const action = mediaTagAdded<CatalogViewerState>({owner: anotherMedia.albumId.owner, mediaId: anotherMedia.id, tag: "people:han"});
 
         const got = catalogViewerPageSelector(action.reducer(stateWithMedias(anotherMedia), action));
 

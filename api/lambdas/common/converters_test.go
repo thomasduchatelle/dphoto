@@ -47,9 +47,9 @@ func TestConvertMediaForREST(t *testing.T) {
 		want Media
 	}{
 		{
-			name: "it should return the tags to the owner of the media",
+			name: "it should flag the media as owned, with its tags, for the owner of the media",
 			args: args{currentUser: tony, owner: tonyOwner, media: withTagsAndLikes(mediaOfTony, []catalog.Tag{peopleLukeTag})},
-			want: Media{Id: "media-1", Type: "IMAGE", Filename: "beach.jpg", Time: mediaTime, Source: "Canon EOS", Tags: []string{"people:luke"}, FavoritedBy: []string{}},
+			want: Media{Id: "media-1", Type: "IMAGE", Filename: "beach.jpg", Time: mediaTime, Source: "Canon EOS", Owned: true, Tags: []string{"people:luke"}, FavoritedBy: []string{}},
 		},
 		{
 			name: "it should NOT return the tags to a visitor who has no owner of their own",
@@ -64,7 +64,7 @@ func TestConvertMediaForREST(t *testing.T) {
 		{
 			name: "it should list the users who liked the media when the current user did not",
 			args: args{currentUser: tony, owner: tonyOwner, media: withTagsAndLikes(mediaOfTony, nil, natasha.UserId, pepper.UserId)},
-			want: Media{Id: "media-1", Type: "IMAGE", Filename: "beach.jpg", Time: mediaTime, Source: "Canon EOS", Tags: []string{}, FavoritedBy: []string{"blackwidow@avenger.com", "pepper@stark.com"}},
+			want: Media{Id: "media-1", Type: "IMAGE", Filename: "beach.jpg", Time: mediaTime, Source: "Canon EOS", Owned: true, Tags: []string{}, FavoritedBy: []string{"blackwidow@avenger.com", "pepper@stark.com"}},
 		},
 		{
 			name: "it should flag the media as favorited and only list the other users when the current user liked it",

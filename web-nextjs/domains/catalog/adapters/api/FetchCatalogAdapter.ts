@@ -31,6 +31,7 @@ interface RestMedia {
     filename: string
     time: string
     source: string
+    owned?: boolean
     tags?: string[]
     favorited?: boolean
     favoritedBy?: string[]
@@ -237,6 +238,7 @@ export class FetchCatalogAdapter implements MasterCatalogAdapter {
                 thumbnailUrl: type === MediaType.VIDEO
                     ? '/video-placeholder.png'
                     : mediaUrl(contentPath, 360),
+                owned: media.owned ?? false,
                 tags: media.tags ?? [],
                 favorited: media.favorited ?? false,
                 favoritedBy: (media.favoritedBy ?? []).map(email => users.get(email) ?? {name: email, email}),

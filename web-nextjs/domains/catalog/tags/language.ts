@@ -1,19 +1,21 @@
 import {Action} from "@/libs/daction";
-import {MediaWithinADay} from "../language";
+import {MediaWithinADay, TaggingState} from "../language";
 
 export const FAVORITE_TAG = "favorite";
 
 export interface TagPageState {
     selectedTag: string
-    ownerTags: string[]
     medias: MediaWithinADay[]
+    tagging: TaggingState
     error?: Error
 }
 
 export const initialTagPageState = (): TagPageState => ({
     selectedTag: FAVORITE_TAG,
-    ownerTags: [],
     medias: [],
+    tagging: {
+        recentTags: [],
+    },
 });
 
 export interface TagPageDispatch {

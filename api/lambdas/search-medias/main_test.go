@@ -119,7 +119,7 @@ func TestConvertMediasForREST(t *testing.T) {
 		want []Media
 	}{
 		{
-			name: "it should return the tags of the media and the users who liked it to its owner",
+			name: "it should return the media as owned, with its tags and the users who liked it, to its owner",
 			args: args{currentUser: tony, medias: []*catalog.MediaWithAlbum{media}},
 			want: []Media{{
 				Media: common.Media{
@@ -128,6 +128,7 @@ func TestConvertMediasForREST(t *testing.T) {
 					Filename:    "beach.jpg",
 					Time:        mediaTime,
 					Source:      "Canon EOS",
+					Owned:       true,
 					Tags:        []string{"people:luke"},
 					Favorited:   false,
 					FavoritedBy: []string{"pepper@stark.com", "natasha@romanoff.com"},

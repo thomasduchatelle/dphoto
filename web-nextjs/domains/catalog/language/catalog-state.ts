@@ -48,6 +48,7 @@ export interface Media {
     contentPath: string
     thumbnailUrl: string // thumbnailUrl is the display-ready URL of the media thumbnail
     source: string
+    owned: boolean // owned is true when the current user is the owner of the media, and can tag it
     tags: string[] // tags are the normalised tag strings attached to the media (e.g. "people:luke")
     favorited: boolean // favorited is true when the current user liked the media
     favoritedBy: UserDetails[] // favoritedBy are the other users who liked the media

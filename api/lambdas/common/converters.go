@@ -15,6 +15,7 @@ type Media struct {
 	Filename    string    `json:"filename"`       // Filename is user-friendly and have the right extension
 	Time        time.Time `json:"time"`           // Time is the datetime at which the media has been taken
 	Source      string    `json:"source"`         // Source is the camera that capture the media, taken from the file metadata
+	Owned       bool      `json:"owned"`          // Owned is true when the current user is the owner of the media, and can tag it
 	Tags        []string  `json:"tags,omitempty"` // Tags are only returned to the owner of the media (ADR-0007)
 	Favorited   bool      `json:"favorited"`      // Favorited is true when the current user liked the media
 	FavoritedBy []string  `json:"favoritedBy"`    // FavoritedBy are the ids of the other users who liked the media
@@ -37,6 +38,7 @@ func ConvertMediaForREST(currentUser usermodel.CurrentUser, owner ownermodel.Own
 		FavoritedBy: favoritedByOthers,
 	}
 	if currentUser.Owner != nil && *currentUser.Owner == owner {
+		converted.Owned = true
 		converted.Tags = tagStrings(media.Tags)
 	}
 	return converted

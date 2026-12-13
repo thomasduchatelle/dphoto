@@ -13,6 +13,7 @@
         "filename": "subnautica_12.jpeg",
         "time": "2022-02-19T12:42:07",
         "source": "pixel",
+        "owned": true,
         "tags": [
           "creature:leviathan"
         ]
@@ -22,7 +23,8 @@
         "type": "IMAGE",
         "filename": "subnautica_13.png",
         "time": "2022-02-19T12:42:07",
-        "source": "pixel"
+        "source": "pixel",
+        "owned": true
       },
       {
         "id": "014",
@@ -30,6 +32,7 @@
         "filename": "subnautica_14.jpeg",
         "time": "2022-02-19T12:42:07",
         "source": "pixel",
+        "owned": true,
         "tags": [
           "place:lost-river"
         ]
@@ -40,6 +43,7 @@
         "filename": "subnautica_7.jpeg",
         "time": "2022-02-20T12:42:07",
         "source": "pixel",
+        "owned": true,
         "favorited": true,
         "favoritedBy": []
       },
@@ -48,7 +52,8 @@
         "type": "IMAGE",
         "filename": "subnautica_9.jpeg",
         "time": "2022-02-20T12:42:07",
-        "source": "pixel"
+        "source": "pixel",
+        "owned": true
       },
       {
         "id": "008",
@@ -56,6 +61,7 @@
         "filename": "subnautica_8.jpeg",
         "time": "2022-02-20T12:42:07",
         "source": "pixel",
+        "owned": true,
         "favoritedBy": [
           "blackwindow@avenger.com",
           "hulk@avenger.com"
@@ -70,6 +76,7 @@
         "filename": "subnautica_1.jpeg",
         "time": "2022-02-21T12:42:07",
         "source": "pixel",
+        "owned": true,
         "favorited": true,
         "favoritedBy": [
           "hulk@avenger.com"
@@ -85,6 +92,7 @@
         "filename": "subnautica_6.jpeg",
         "time": "2022-02-20T12:42:07",
         "source": "pixel",
+        "owned": true,
         "tags": [
           "place:lost-river"
         ]
@@ -94,7 +102,8 @@
         "type": "IMAGE",
         "filename": "subnautica_11.jpeg",
         "time": "2022-02-19T12:42:07",
-        "source": "pixel"
+        "source": "pixel",
+        "owned": true
       },
       {
         "id": "010",
@@ -102,6 +111,7 @@
         "filename": "subnautica_10.jpeg",
         "time": "2022-02-19T12:42:07",
         "source": "pixel",
+        "owned": true,
         "favoritedBy": [
           "blackwindow@avenger.com"
         ],
@@ -114,21 +124,24 @@
         "type": "IMAGE",
         "filename": "subnautica_3.jpeg",
         "time": "2022-02-21T12:42:07",
-        "source": "pixel"
+        "source": "pixel",
+        "owned": true
       },
       {
         "id": "004",
         "type": "IMAGE",
         "filename": "subnautica_4.jpeg",
         "time": "2022-02-21T12:42:07",
-        "source": "pixel"
+        "source": "pixel",
+        "owned": true
       },
       {
         "id": "005",
         "type": "IMAGE",
         "filename": "subnautica_5.jpeg",
         "time": "2022-02-20T12:42:07",
-        "source": "pixel"
+        "source": "pixel",
+        "owned": true
       },
       {
         "id": "002",
@@ -136,6 +149,7 @@
         "filename": "subnautica_2.jpeg",
         "time": "2022-02-21T12:42:07",
         "source": "pixel",
+        "owned": true,
         "tags": [
           "creature:peeper"
         ]

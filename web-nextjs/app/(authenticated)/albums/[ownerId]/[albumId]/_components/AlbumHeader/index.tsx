@@ -10,8 +10,8 @@ import DriveFileRenameOutlineIcon from "@mui/icons-material/DriveFileRenameOutli
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import DeleteIcon from "@mui/icons-material/Delete";
 import AddIcon from "@mui/icons-material/Add";
-import LocalOfferIcon from "@mui/icons-material/LocalOffer";
 import {toLocaleDateWithDay} from "@/libs/dates";
+import {TaggingModeButton} from "@/components/TaggingModeButton";
 
 export interface AlbumHeaderProps {
     album: Album | undefined;
@@ -69,23 +69,7 @@ export function AlbumHeader({album, isOwner, onPlay, taggingMode, onToggleTaggin
                         </IconButton>
                     </span>
                 </Tooltip>
-                {taggingMode !== 'disabled' && (
-                    <Tooltip title="Tag photos (shortcut: t)">
-                        <IconButton
-                            color='secondary'
-                            onClick={onToggleTaggingMode}
-                            aria-label="Tag photos"
-                            aria-pressed={taggingMode === 'active'}
-                            sx={taggingMode === 'active' ? {
-                                bgcolor: 'primary.main',
-                                color: 'common.white',
-                                '&:hover': {bgcolor: 'primary.dark'},
-                            } : undefined}
-                        >
-                            <LocalOfferIcon/>
-                        </IconButton>
-                    </Tooltip>
-                )}
+                <TaggingModeButton taggingMode={taggingMode} onToggleTaggingMode={onToggleTaggingMode}/>
                 {isOwner && (
                     <>
                         <Tooltip title="Create album">

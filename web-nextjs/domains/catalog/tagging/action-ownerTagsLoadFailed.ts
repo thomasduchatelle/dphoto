@@ -1,12 +1,10 @@
-import {createAction} from "@/libs/daction";
-import {CatalogViewerState} from "../language";
+import {createGenericAction} from "@/libs/daction";
+import {TaggableMediasState} from "../language";
 
-export const ownerTagsLoadFailed = createAction<CatalogViewerState>(
+export const ownerTagsLoadFailed = createGenericAction<TaggableMediasState, void>(
     "ownerTagsLoadFailed",
-    (current: CatalogViewerState): CatalogViewerState => ({
+    (current) => ({
         ...current,
         tagging: {...current.tagging, failure: "The tags could not be loaded, try again later."},
     })
 );
-
-export type OwnerTagsLoadFailed = ReturnType<typeof ownerTagsLoadFailed>;
